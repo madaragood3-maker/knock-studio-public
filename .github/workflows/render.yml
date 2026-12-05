@@ -17,7 +17,7 @@ on:
         default: ""
       chunks:
         description: "Parallel chunks for a full render"
-        default: "8"
+        default: "12"
       maxframes:
         description: "Test aid: render only the first N frames. 0 = the whole project"
         default: "0"
