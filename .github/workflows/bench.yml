@@ -85,7 +85,7 @@ jobs:
           e=$(date +%s%N)
           SEC=$(( (e - s) / 1000000000 ))
           echo "$V seconds=$SEC" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "VARIANT_SECONDS $V $SEC" >> "$GITHUB_ENV"
+          echo "$V ${{ inputs.frames }} $SEC" > "$GITHUB_WORKSPACE/timing.txt"
       - name: Still
         run: |
           set -euo pipefail
@@ -108,7 +108,7 @@ jobs:
             cd "$RUNNER_TEMP/rp"
             mkdir -p bench
             cp "$GITHUB_WORKSPACE/still-$V.jpg" "bench/still-$V.jpg"
-            echo "$V ${{ inputs.frames }} $VARIANT_SECONDS" > "bench/time-$V.txt"
+            cp "$GITHUB_WORKSPACE/timing.txt" "bench/time-$V.txt"
             git add -A
             git -c user.name=bench -c user.email=actions@users.noreply.github.com commit -q -m "bench: $V"
             if git push -q origin renders; then echo "pushed bench/$V"; exit 0; fi
