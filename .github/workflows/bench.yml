@@ -1,11 +1,11 @@
-name: Bench render speed
+name: Bench motion
 
 on:
   workflow_dispatch:
     inputs:
       frames:
-        description: "Frame range to time, e.g. 4-9"
-        default: "4-9"
+        description: "Frame range to render"
+        default: "0-23"
 
 env:
   CONTENT_REPO: madaragood3-maker/knock-studio
@@ -17,14 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant:
-          - base
-          - mb1
-          - ss1
-          - mb2_ss1
-          - mb1_ss1
-          - mb2_ss1_nopost
-          - mb2_ss1_075
+        variant: [s2_ss1, s2_ss2, s4_ss1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,41 +52,21 @@ jobs:
           set_scale() { jq ".scale = $1" "$P" > "$RUNNER_TEMP/f.json" && mv "$RUNNER_TEMP/f.json" "$P"; }
           set_samples() { perl -pi -e "s/^const SAMPLES = 8;/const SAMPLES = $1;/" src/engine/programs/reel.ts; }
           case "$V" in
-            base) : ;;
-            mb1) set_samples 1 ;;
-            ss1) set_scale 1 ;;
-            mb2_ss1) set_samples 2; set_scale 1 ;;
-            mb1_ss1) set_samples 1; set_scale 1 ;;
-            mb2_ss1_nopost)
-              set_samples 2; set_scale 1
-              perl -pi -e 's/if \(post\.ao && post\.ao\.intensity > 0\)/if (false)/' src/engine/post/pipeline.ts
-              perl -pi -e 's/if \(post\.bloom\.strength > 0\)/if (false)/' src/engine/post/pipeline.ts ;;
-            mb2_ss1_075) set_samples 2; set_scale 1 ;;
+            s2_ss1) set_samples 2; set_scale 1 ;;
+            s2_ss2) set_samples 2; set_scale 2 ;;
+            s4_ss1) set_samples 4; set_scale 1 ;;
           esac
-          echo "variant=$V samples=$(grep -m1 '^const SAMPLES' src/engine/programs/reel.ts) scale=$(jq -r '.scale // 2' "$P")"
-          nproc; free -m | head -2
-      - name: Render timed
+          echo "variant=$V $(grep -m1 '^const SAMPLES' src/engine/programs/reel.ts) scale=$(jq -r '.scale // 2' "$P")"
+      - name: Render
         run: |
           set -euo pipefail
           V="${{ matrix.variant }}"
-          OUTSCALE=""
-          if [ "$V" = "mb2_ss1_075" ]; then OUTSCALE="--scale=0.75"; fi
           mkdir -p out
-          s=$(date +%s%N)
+          s=$(date +%s)
           npx remotion render src/index.ts Final "out/$V.mp4" --props=projects/knock/final.json \
-            --gl=swangle --crf=18 --concurrency=2 --timeout=900000 --frames=${{ inputs.frames }} $OUTSCALE
-          e=$(date +%s%N)
-          SEC=$(( (e - s) / 1000000000 ))
-          echo "$V seconds=$SEC" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "$V ${{ inputs.frames }} $SEC" > "$GITHUB_WORKSPACE/timing.txt"
-      - name: Still
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          V="${{ matrix.variant }}"
-          /usr/bin/ffmpeg -y -v error -i "out/$V.mp4" -vf "select=eq(n\,3)" -frames:v 1 "still-$V.jpg"
-          ls -l "still-$V.jpg"
-      - name: Push still and timing to the private repo
+            --gl=swangle --crf=16 --concurrency=2 --timeout=900000 --frames=${{ inputs.frames }}
+          echo "variant=$V seconds=$(( $(date +%s) - s ))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push clip
         env:
           CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
         run: |
@@ -106,12 +79,11 @@ jobs:
             rm -rf "$RUNNER_TEMP/rp"
             git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
             cd "$RUNNER_TEMP/rp"
-            mkdir -p bench
-            cp "$GITHUB_WORKSPACE/still-$V.jpg" "bench/still-$V.jpg"
-            cp "$GITHUB_WORKSPACE/timing.txt" "bench/time-$V.txt"
+            mkdir -p motion
+            cp "$GITHUB_WORKSPACE/out/$V.mp4" "motion/$V.mp4"
             git add -A
-            git -c user.name=bench -c user.email=actions@users.noreply.github.com commit -q -m "bench: $V"
-            if git push -q origin renders; then echo "pushed bench/$V"; exit 0; fi
+            git -c user.name=bench -c user.email=actions@users.noreply.github.com commit -q -m "motion test: $V"
+            if git push -q origin renders; then echo "pushed motion/$V.mp4"; exit 0; fi
             sleep $(( attempt * 4 ))
           done
           exit 1
