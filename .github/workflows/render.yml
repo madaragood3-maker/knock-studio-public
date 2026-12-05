@@ -27,6 +27,12 @@ on:
       concurrency:
         description: "Remotion browser tabs per job"
         default: "2"
+      samples:
+        description: "Motion-blur sub-frame samples (8 = original, 2 = fast default)"
+        default: "2"
+      supersample:
+        description: "Engine supersampling factor (2 = original, 1 = fast default)"
+        default: "1"
 
 env:
   CONTENT_REPO: madaragood3-maker/knock-studio
@@ -113,6 +119,16 @@ jobs:
           cp -a "$RUNNER_TEMP/content/${{ inputs.project }}" "projects/$NAME"
           mkdir -p public
           cp -a "$RUNNER_TEMP/content/public/." public/
+          # render speed: sub-frame samples and engine supersampling (measured 2026-12-05)
+          SAMPLES="${{ inputs.samples }}"
+          if [ -n "$SAMPLES" ] && [ "$SAMPLES" != "8" ]; then
+            perl -pi -e "s/^const SAMPLES = 8;/const SAMPLES = $SAMPLES;/" src/engine/programs/reel.ts
+          fi
+          SS="${{ inputs.supersample }}"
+          if [ -n "$SS" ]; then
+            jq --argjson v "$SS" '.scale = $v' "projects/$NAME/final.json" > "$RUNNER_TEMP/p.json" && mv "$RUNNER_TEMP/p.json" "projects/$NAME/final.json"
+          fi
+          echo "samples=$SAMPLES supersample=$SS"
       - name: Render
         run: |
           set -euo pipefail
