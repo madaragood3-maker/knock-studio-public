@@ -208,6 +208,7 @@ jobs:
             ffmpeg -y -f concat -safe 0 -i list.txt -c copy -movflags +faststart "$RUNNER_TEMP/out/$NAME.mp4"
           fi
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$RUNNER_TEMP/out/$NAME.mp4" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f list.txt
           git rm -rq "$TMP"
           cp "$RUNNER_TEMP/out/$NAME.mp4" "renders/$NAME-run${{ github.run_number }}.mp4"
           git add -A
