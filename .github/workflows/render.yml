@@ -1,9 +1,9 @@
 name: Render video
 
-# Renders one project from the private content repository.
-# The content is pulled with a deploy key (CONTENT_DEPLOY_KEY) and the finished
-# MP4 is pushed back to the private repository. Nothing is uploaded as an
-# artifact here, because artifacts and logs of a public repository are public.
+# Renders a project from the private content repo.
+# Chunks render in parallel jobs, each pushes its piece to the private repo's
+# renders branch, then a stitch job joins them there. Nothing is uploaded as an
+# artifact: artifacts and logs on a public repo are public.
 
 on:
   workflow_dispatch:
@@ -13,72 +13,117 @@ on:
         required: true
         default: "projects/knock"
       frames:
-        description: "Frame range for a short test, e.g. 0-59. Empty = whole video"
+        description: "Single frame range for a quick test, e.g. 0-59. Empty = full video in chunks"
         default: ""
+      chunks:
+        description: "Parallel chunks for a full render"
+        default: "8"
+      maxframes:
+        description: "Test aid: render only the first N frames. 0 = the whole project"
+        default: "0"
       crf:
         description: "Quality (lower = better/bigger, 16-28)"
         default: "18"
       concurrency:
-        description: "Remotion browser tabs"
+        description: "Remotion browser tabs per job"
         default: "2"
 
+env:
+  CONTENT_REPO: madaragood3-maker/knock-studio
+
 jobs:
-  render:
+  plan:
+    name: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      base: ${{ steps.plan.outputs.base }}
+      single: ${{ steps.plan.outputs.single }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      - name: Cache Remotion browser
-        uses: actions/cache@v4
-        with:
-          path: node_modules/.remotion
-          key: remotion-browser-${{ hashFiles('package-lock.json') }}
-
       - name: Pull content (private repo)
         env:
           CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
         run: |
           set -euo pipefail
           umask 077
-          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/content_key"
-          chmod 600 "$RUNNER_TEMP/content_key"
-          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/content_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          git clone --depth 1 git@github.com:madaragood3-maker/knock-studio.git "$RUNNER_TEMP/content"
-          P="${{ inputs.project }}"
-          NAME="$(basename "$P")"
-          test -d "$RUNNER_TEMP/content/$P" || { echo "no such project in the content repo: $P"; exit 1; }
-          rm -rf projects
-          mkdir -p projects
-          cp -a "$RUNNER_TEMP/content/$P" "projects/$NAME"
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          chmod 600 "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/content"
+          test -d "$RUNNER_TEMP/content/${{ inputs.project }}" || { echo "no such project: ${{ inputs.project }}"; exit 1; }
+          cp -a "$RUNNER_TEMP/content/${{ inputs.project }}" "$RUNNER_TEMP/proj"
+      - id: plan
+        name: Split frames
+        run: |
+          set -euo pipefail
+          NAME="$(basename "${{ inputs.project }}")"
+          echo "base=$NAME" >> "$GITHUB_OUTPUT"
+          if [ -n "${{ inputs.frames }}" ]; then
+            echo "single=true" >> "$GITHUB_OUTPUT"
+            echo "matrix={\"include\":[{\"n\":1,\"range\":\"${{ inputs.frames }}\"}]}" >> "$GITHUB_OUTPUT"
+            echo "single range: ${{ inputs.frames }}"
+          else
+            echo "single=false" >> "$GITHUB_OUTPUT"
+            TOTAL=$(node -e 'const fs=require("fs");const f=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(f.shots.shots.reduce((a,s)=>a+s.frames,0))' "$RUNNER_TEMP/proj/final.json")
+            CAP=${{ inputs.maxframes }}
+            if [ "$CAP" -gt 0 ] && [ "$CAP" -lt "$TOTAL" ]; then TOTAL=$CAP; fi
+            M=$(node -e 'const t=+process.argv[1],n=Math.max(1,+process.argv[2]);const per=Math.ceil(t/n);const inc=[];for(let i=0;i<t;i+=per)inc.push({n:inc.length+1,range:`${i}-${Math.min(t-1,i+per-1)}`});console.log(JSON.stringify({include:inc}))' "$TOTAL" "${{ inputs.chunks }}")
+            echo "matrix=$M" >> "$GITHUB_OUTPUT"
+            echo "total frames=$TOTAL" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "matrix=$M" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  chunk:
+    name: chunk ${{ matrix.n }} (${{ matrix.range }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache Remotion browser
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ hashFiles('package-lock.json') }}
+      - name: Pull content (private repo)
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          chmod 600 "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/content"
+          NAME="${{ needs.plan.outputs.base }}"
+          rm -rf projects && mkdir -p projects
+          cp -a "$RUNNER_TEMP/content/${{ inputs.project }}" "projects/$NAME"
           mkdir -p public
           cp -a "$RUNNER_TEMP/content/public/." public/
-          echo "project=$NAME frames=$(find "projects/$NAME" -type f | wc -l) files"
-          echo "PROJECT_NAME=$NAME" >> "$GITHUB_ENV"
-
       - name: Render
         run: |
           set -euo pipefail
+          NAME="${{ needs.plan.outputs.base }}"
           mkdir -p out
-          ARGS="--props=projects/$PROJECT_NAME/final.json --gl=swangle --crf=${{ inputs.crf }} --concurrency=${{ inputs.concurrency }} --timeout=900000"
-          if [ -n "${{ inputs.frames }}" ]; then ARGS="$ARGS --frames=${{ inputs.frames }}"; fi
+          ARGS="--props=projects/$NAME/final.json --gl=swangle --crf=${{ inputs.crf }} --concurrency=${{ inputs.concurrency }} --timeout=900000 --frames=${{ matrix.range }}"
+          if [ "${{ needs.plan.outputs.single }}" = "true" ]; then OUT="out/$NAME.mp4"; else OUT="out/chunk-${{ matrix.n }}.mp4"; ARGS="$ARGS --muted"; fi
           s=$(date +%s)
-          npx remotion render src/index.ts Final out/video.mp4 $ARGS
-          d=$(( $(date +%s) - s ))
-          echo "rendered in ${d}s" | tee -a "$GITHUB_STEP_SUMMARY"
-          ls -l out
-          ffprobe -v error -show_entries format=duration,size -of default=nw=1 out/video.mp4 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
-
-      - name: Push render to the private repo
+          npx remotion render src/index.ts Final "$OUT" $ARGS
+          echo "chunk ${{ matrix.n }} frames ${{ matrix.range }}: $(( $(date +%s) - s ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push to the private repo
         env:
           CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
         run: |
@@ -87,14 +132,73 @@ jobs:
           printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/push_key"
           chmod 600 "$RUNNER_TEMP/push_key"
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          cd "$RUNNER_TEMP"
-          git clone --depth 1 --branch renders git@github.com:madaragood3-maker/knock-studio.git renders
-          cd renders
-          git config user.name "knock-studio render"
-          git config user.email "actions@users.noreply.github.com"
-          NAME="${PROJECT_NAME}-run${{ github.run_number }}"
-          cp "$GITHUB_WORKSPACE/out/video.mp4" "renders/$NAME.mp4"
-          git add "renders/$NAME.mp4"
-          git commit -m "render: $NAME (frames: ${{ inputs.frames || 'full' }})"
-          git push origin renders
-          echo "pushed renders/$NAME.mp4 to the private repo" | tee -a "$GITHUB_STEP_SUMMARY"
+          NAME="${{ needs.plan.outputs.base }}"
+          if [ "${{ needs.plan.outputs.single }}" = "true" ]; then SRC="out/$NAME.mp4"; DST="renders/$NAME-run${{ github.run_number }}.mp4"; else SRC="out/chunk-${{ matrix.n }}.mp4"; DST="renders/.tmp-run${{ github.run_number }}/chunk-${{ matrix.n }}.mp4"; fi
+          for attempt in 1 2 3 4 5 6; do
+            rm -rf "$RUNNER_TEMP/rp"
+            git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
+            cd "$RUNNER_TEMP/rp"
+            mkdir -p "$(dirname "$DST")"
+            cp "$GITHUB_WORKSPACE/$SRC" "$DST"
+            git add -A
+            git -c user.name="knock-studio render" -c user.email="actions@users.noreply.github.com" commit -q -m "render run${{ github.run_number }}: chunk ${{ matrix.n }}"
+            if git push -q origin renders; then echo "pushed $DST (attempt $attempt)"; exit 0; fi
+            echo "push raced, retrying ($attempt)"; sleep $(( attempt * 4 ));
+          done
+          echo "could not push after 6 attempts"; exit 1
+
+  stitch:
+    name: stitch + audio
+    needs: [plan, chunk]
+    if: needs.plan.outputs.single != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pull content (for the audio)
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          chmod 600 "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/content"
+      - name: Join and mux audio
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          NAME="${{ needs.plan.outputs.base }}"
+          umask 077
+          printf '%s\n' "${{ secrets.CONTENT_DEPLOY_KEY }}" > "$RUNNER_TEMP/push_key"
+          chmod 600 "$RUNNER_TEMP/push_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
+          cd "$RUNNER_TEMP/rp"
+          TMP=".tmp-run${{ github.run_number }}"
+          test -d "$TMP" || { echo "no chunks found in $TMP"; exit 1; }
+          : > list.txt
+          for f in $(ls "$TMP"/chunk-*.mp4 | sort -V); do echo "file '$f'" >> list.txt; done
+          cat list.txt
+          AUDIO=$(node -e 'const fs=require("fs");const f=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(f.audio||"")' "$RUNNER_TEMP/content/${{ inputs.project }}/final.json")
+          AP="$RUNNER_TEMP/content/public/$AUDIO"
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ -n "$AUDIO" ] && [ -f "$AP" ]; then
+            ffmpeg -y -f concat -safe 0 -i list.txt -i "$AP" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart "$RUNNER_TEMP/out/$NAME.mp4"
+          else
+            ffmpeg -y -f concat -safe 0 -i list.txt -c copy -movflags +faststart "$RUNNER_TEMP/out/$NAME.mp4"
+          fi
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$RUNNER_TEMP/out/$NAME.mp4" | tee -a "$GITHUB_STEP_SUMMARY"
+          git rm -rq "$TMP"
+          cp "$RUNNER_TEMP/out/$NAME.mp4" "renders/$NAME-run${{ github.run_number }}.mp4"
+          git add -A
+          git -c user.name="knock-studio render" -c user.email="actions@users.noreply.github.com" commit -q -m "render run${{ github.run_number }}: $NAME final"
+          for attempt in 1 2 3 4 5; do
+            if git push -q origin renders; then echo "pushed renders/$NAME-run${{ github.run_number }}.mp4"; exit 0; fi
+            git pull -q --rebase origin renders || true
+            sleep $(( attempt * 3 ))
+          done
+          echo "could not push the final file"; exit 1
