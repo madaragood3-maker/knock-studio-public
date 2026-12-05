@@ -1,0 +1,101 @@
+name: Knock 10s test render
+
+# Proof that the ChatGPT-built blocky-studio project renders on the free public
+# runner: the first 10 seconds (frames 0-299 at 30 fps) of projects/knock, at the
+# project's own settings (720x960, crf 16, 2 browser tabs).
+# Content stays private: the project comes from the private content repo through a
+# deploy key, and the mp4 is pushed back to that repo's renders branch. Nothing is
+# uploaded as an artifact here, because artifacts on a public repo are public.
+
+on:
+  push:
+    branches: [chatgpt-test]
+  workflow_dispatch:
+
+env:
+  CONTENT_REPO: madaragood3-maker/knock-studio
+  PROJECT: projects/knock
+  FRAMES: "0-299"
+
+jobs:
+  render:
+    name: render 10s
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Start clock
+        run: echo "JOB_START=$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee -a "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: npm ci
+        run: |
+          s=$(date +%s)
+          npm ci
+          echo "npm_ci_seconds=$(( $(date +%s) - s ))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Cache Remotion browser
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ hashFiles('package-lock.json') }}
+      - name: Pull project content (private repo)
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          chmod 600 "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/content"
+          test -f "$RUNNER_TEMP/content/$PROJECT/final.json" || { echo "missing $PROJECT/final.json"; exit 1; }
+          rm -rf projects && mkdir -p projects
+          cp -a "$RUNNER_TEMP/content/$PROJECT" "projects/knock"
+          mkdir -p public/audio
+          cp -a "$RUNNER_TEMP/content/public/audio/." public/audio/
+          ls -l projects/knock/final.json public/audio/knock.wav
+          jq -r '"fps=\(.shots.fps) \(.shots.width)x\(.shots.height) audio=\(.audio) total_frames=\([.shots.shots[].frames]|add)"' projects/knock/final.json
+      - name: Render frames 0-299
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          s=$(date +%s)
+          npx remotion render src/index.ts Final out/knock-10s.mp4 \
+            --props=projects/knock/final.json \
+            --gl=swangle --crf=16 --concurrency=2 --timeout=900000 --frames=$FRAMES
+          sec=$(( $(date +%s) - s ))
+          echo "render_seconds=$sec" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -l out
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,width,height,nb_frames -of default=nw=1 out/knock-10s.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push the mp4 to the private repo
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/push_key"
+          chmod 600 "$RUNNER_TEMP/push_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          DST="renders/knock10s-run${{ github.run_number }}.mp4"
+          for attempt in 1 2 3 4 5 6; do
+            rm -rf "$RUNNER_TEMP/rp"
+            git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
+            cd "$RUNNER_TEMP/rp"
+            mkdir -p "$(dirname "$DST")"
+            cp "$GITHUB_WORKSPACE/out/knock-10s.mp4" "$DST"
+            git add -A
+            git -c user.name="knock-studio render" -c user.email="actions@users.noreply.github.com" commit -q -m "render run${{ github.run_number }}: knock 10s test"
+            if git push -q origin renders; then echo "pushed $DST (attempt $attempt)"; break; fi
+            echo "push raced, retrying ($attempt)"; sleep $(( attempt * 4 ))
+          done
+          test -f "$RUNNER_TEMP/rp/$DST" || { echo "push failed"; exit 1; }
+          echo "destination=$DST" >> "$GITHUB_ENV"
+      - name: Total job time
+        if: always()
+        run: |
+          end=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          echo "start=$JOB_START end=$end" | tee -a "$GITHUB_STEP_SUMMARY"
