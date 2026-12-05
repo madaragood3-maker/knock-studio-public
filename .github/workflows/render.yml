@@ -178,7 +178,7 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
           cd "$RUNNER_TEMP/rp"
-          TMP=".tmp-run${{ github.run_number }}"
+          TMP="renders/.tmp-run${{ github.run_number }}"
           test -d "$TMP" || { echo "no chunks found in $TMP"; exit 1; }
           : > list.txt
           for f in $(ls "$TMP"/chunk-*.mp4 | sort -V); do echo "file '$f'" >> list.txt; done
