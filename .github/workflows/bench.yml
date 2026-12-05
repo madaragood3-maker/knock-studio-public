@@ -1,0 +1,117 @@
+name: Bench render speed
+
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Frame range to time, e.g. 4-9"
+        default: "4-9"
+
+env:
+  CONTENT_REPO: madaragood3-maker/knock-studio
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - base
+          - mb1
+          - ss1
+          - mb2_ss1
+          - mb1_ss1
+          - mb2_ss1_nopost
+          - mb2_ss1_075
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache Remotion browser
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ hashFiles('package-lock.json') }}
+      - name: Pull content
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"; chmod 600 "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/content"
+          mkdir -p projects public
+          cp -a "$RUNNER_TEMP/content/projects/knock" projects/knock
+          cp -a "$RUNNER_TEMP/content/public/." public/
+      - name: Apply variant
+        run: |
+          set -euo pipefail
+          V="${{ matrix.variant }}"
+          P=projects/knock/final.json
+          set_scale() { jq ".scale = $1" "$P" > "$RUNNER_TEMP/f.json" && mv "$RUNNER_TEMP/f.json" "$P"; }
+          set_samples() { perl -pi -e "s/^const SAMPLES = 8;/const SAMPLES = $1;/" src/engine/programs/reel.ts; }
+          case "$V" in
+            base) : ;;
+            mb1) set_samples 1 ;;
+            ss1) set_scale 1 ;;
+            mb2_ss1) set_samples 2; set_scale 1 ;;
+            mb1_ss1) set_samples 1; set_scale 1 ;;
+            mb2_ss1_nopost)
+              set_samples 2; set_scale 1
+              perl -pi -e 's/if \(post\.ao && post\.ao\.intensity > 0\)/if (false)/' src/engine/post/pipeline.ts
+              perl -pi -e 's/if \(post\.bloom\.strength > 0\)/if (false)/' src/engine/post/pipeline.ts ;;
+            mb2_ss1_075) set_samples 2; set_scale 1 ;;
+          esac
+          echo "variant=$V samples=$(grep -m1 '^const SAMPLES' src/engine/programs/reel.ts) scale=$(jq -r '.scale // 2' "$P")"
+          nproc; free -m | head -2
+      - name: Render timed
+        run: |
+          set -euo pipefail
+          V="${{ matrix.variant }}"
+          OUTSCALE=""
+          if [ "$V" = "mb2_ss1_075" ]; then OUTSCALE="--scale=0.75"; fi
+          mkdir -p out
+          s=$(date +%s%N)
+          npx remotion render src/index.ts Final "out/$V.mp4" --props=projects/knock/final.json \
+            --gl=swangle --crf=18 --concurrency=2 --timeout=900000 --frames=${{ inputs.frames }} $OUTSCALE
+          e=$(date +%s%N)
+          SEC=$(( (e - s) / 1000000000 ))
+          echo "$V seconds=$SEC" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "VARIANT_SECONDS $V $SEC" >> "$GITHUB_ENV"
+      - name: Still
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          V="${{ matrix.variant }}"
+          /usr/bin/ffmpeg -y -v error -i "out/$V.mp4" -vf "select=eq(n\,3)" -frames:v 1 "still-$V.jpg"
+          ls -l "still-$V.jpg"
+      - name: Push still and timing to the private repo
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/pk"; chmod 600 "$RUNNER_TEMP/pk"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/pk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          V="${{ matrix.variant }}"
+          for attempt in 1 2 3 4 5 6; do
+            rm -rf "$RUNNER_TEMP/rp"
+            git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
+            cd "$RUNNER_TEMP/rp"
+            mkdir -p bench
+            cp "$GITHUB_WORKSPACE/still-$V.jpg" "bench/still-$V.jpg"
+            echo "$V ${{ inputs.frames }} $VARIANT_SECONDS" > "bench/time-$V.txt"
+            git add -A
+            git -c user.name=bench -c user.email=actions@users.noreply.github.com commit -q -m "bench: $V"
+            if git push -q origin renders; then echo "pushed bench/$V"; exit 0; fi
+            sleep $(( attempt * 4 ))
+          done
+          exit 1
