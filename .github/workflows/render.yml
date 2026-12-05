@@ -1,0 +1,100 @@
+name: Render video
+
+# Renders one project from the private content repository.
+# The content is pulled with a deploy key (CONTENT_DEPLOY_KEY) and the finished
+# MP4 is pushed back to the private repository. Nothing is uploaded as an
+# artifact here, because artifacts and logs of a public repository are public.
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Project directory in the content repo, e.g. projects/knock"
+        required: true
+        default: "projects/knock"
+      frames:
+        description: "Frame range for a short test, e.g. 0-59. Empty = whole video"
+        default: ""
+      crf:
+        description: "Quality (lower = better/bigger, 16-28)"
+        default: "18"
+      concurrency:
+        description: "Remotion browser tabs"
+        default: "2"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache Remotion browser
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ hashFiles('package-lock.json') }}
+
+      - name: Pull content (private repo)
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/content_key"
+          chmod 600 "$RUNNER_TEMP/content_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/content_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:madaragood3-maker/knock-studio.git "$RUNNER_TEMP/content"
+          P="${{ inputs.project }}"
+          NAME="$(basename "$P")"
+          test -d "$RUNNER_TEMP/content/$P" || { echo "no such project in the content repo: $P"; exit 1; }
+          rm -rf projects
+          mkdir -p projects
+          cp -a "$RUNNER_TEMP/content/$P" "projects/$NAME"
+          mkdir -p public
+          cp -a "$RUNNER_TEMP/content/public/." public/
+          echo "project=$NAME frames=$(find "projects/$NAME" -type f | wc -l) files"
+          echo "PROJECT_NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Render
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          ARGS="--props=projects/$PROJECT_NAME/final.json --gl=swangle --crf=${{ inputs.crf }} --concurrency=${{ inputs.concurrency }} --timeout=900000"
+          if [ -n "${{ inputs.frames }}" ]; then ARGS="$ARGS --frames=${{ inputs.frames }}"; fi
+          s=$(date +%s)
+          npx remotion render src/index.ts Final out/video.mp4 $ARGS
+          d=$(( $(date +%s) - s ))
+          echo "rendered in ${d}s" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -l out
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 out/video.mp4 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Push render to the private repo
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/push_key"
+          chmod 600 "$RUNNER_TEMP/push_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          cd "$RUNNER_TEMP"
+          git clone --depth 1 --branch renders git@github.com:madaragood3-maker/knock-studio.git renders
+          cd renders
+          git config user.name "knock-studio render"
+          git config user.email "actions@users.noreply.github.com"
+          NAME="${PROJECT_NAME}-run${{ github.run_number }}"
+          cp "$GITHUB_WORKSPACE/out/video.mp4" "renders/$NAME.mp4"
+          git add "renders/$NAME.mp4"
+          git commit -m "render: $NAME (frames: ${{ inputs.frames || 'full' }})"
+          git push origin renders
+          echo "pushed renders/$NAME.mp4 to the private repo" | tee -a "$GITHUB_STEP_SUMMARY"
