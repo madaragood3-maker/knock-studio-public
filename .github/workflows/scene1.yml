@@ -1,0 +1,61 @@
+name: Scene test 10 seconds
+on:
+  push:
+    branches: [police-scene1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pull private source
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone -q --depth 1 --branch police-scene1 git@github.com:madaragood3-maker/knock-studio.git work
+      - name: Dependencies
+        working-directory: work
+        run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: work/node_modules/.remotion
+          key: scene-browser-${{ runner.os }}-4.0.545
+      - name: Render 300 frames
+        working-directory: work
+        run: |
+          mkdir -p out
+          start=$(date +%s)
+          npx remotion render src/index.ts Interrogation out/scene1.mp4 --gl=swangle --crf=17 --concurrency=2 --timeout=900000 --log=error
+          echo "render_seconds=$(( $(date +%s) - start ))" >> "$GITHUB_STEP_SUMMARY"
+          test -s out/scene1.mp4
+      - name: Preserve output privately
+        if: always()
+        run: |
+          set -euo pipefail
+          test -s work/out/scene1.mp4
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          for attempt in 1 2 3 4 5; do
+            rm -rf "$RUNNER_TEMP/output"
+            git clone -q --depth 1 --branch renders git@github.com:madaragood3-maker/knock-studio.git "$RUNNER_TEMP/output"
+            mkdir -p "$RUNNER_TEMP/output/renders"
+            cp work/out/scene1.mp4 "$RUNNER_TEMP/output/renders/scene1-${{ github.run_id }}.mp4"
+            cd "$RUNNER_TEMP/output"
+            git add renders
+            git -c user.name="Render" -c user.email="actions@users.noreply.github.com" commit -q -m "Save scene test"
+            if git push -q origin renders; then exit 0; fi
+            cd "$GITHUB_WORKSPACE"
+            sleep $(( attempt * 3 ))
+          done
+          exit 1
