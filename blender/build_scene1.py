@@ -427,7 +427,7 @@ def cam_at(t):
         return (3.06 - q * 0.32, 4.34 - q * 0.06, 3.26 - q * 0.30), (f[0], f[1] - 0.02, f[2]), 38
     if t < 26.6:                     # the suspect's reaction
         q = smooth(24.0, 26.6, t)
-        return (-3.40 + q * 0.30, 4.62, -3.05 + q * 0.30), (0.0, 4.52, 2.40), 34
+        return (-4.20 + q * 0.22, 4.66, 0.60 + q * 0.12), (0.0, 4.48, 2.05), 42
     return (-2.4, 4.5, -1.9), HS, 32   # hard cut to black
 
 prev = None
@@ -528,7 +528,7 @@ for f in range(1, 901):
     kf(u["head"], "rotation_euler", f, rot3(lookdown, (smooth(8.9, 9.6, t) * -0.72 + smooth(17.6, 18.6, t) * 0.25) * up, 0.025 * math.sin(t * 3)))
     for i, a in enumerate(u["arms"]):
         base = -0.5 - smooth(3, 3.6, t) * 0.75
-        if t > 17.4:
+        if 17.4 < t < 20.0:
             base = -0.35
         kf(a, "rotation_euler", f, rot3(base, 0, (1 if i else -1) * (0.12 + smooth(3, 3.7, t) * 0.25)))
 
