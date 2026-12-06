@@ -105,9 +105,11 @@ steel = new_mat("steel", "#a4b3bd", 0.24, 0.87)
 black = new_mat("black", "#080c11", 0.43)
 navy = new_mat("navy", "#101f38", 0.68)
 skin = new_mat("skin", "#c08a60", 0.55)
-skin.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.04
+skin.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.09
+skin.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.32
 lightskin = new_mat("lightskin", "#dcb086", 0.58)
-lightskin.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.04
+lightskin.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.09
+skin.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.32
 white = new_mat("white", "#b9c5d0", 0.42)
 hoodie = new_mat("hoodie", "#30343b", 0.9)
 eye_dark = new_mat("eye_dark", "#101316", 0.35)
@@ -134,6 +136,8 @@ add_box("wall_back", (14, 9, 0.2), (0, 4.4, -6), wall_mat)
 add_box("wall_left", (0.2, 9, 16), (-7, 4.4, 0), wall_mat)
 add_box("wall_right", (0.2, 9, 16), (7, 4.4, 0), wall_mat)
 add_box("ceiling", (14, 0.2, 16), (0, 8.8, 0), wall_mat)
+add_box("wall_front", (14, 9, 0.2), (0, 4.4, 6.4), wall_mat)
+add_box("rail_f", (13.9, 0.15, 0.12), (0, 0.2, 6.2), steel)
 for x in range(-6, 7, 2):
     add_box("seam", (0.025, 8.6, 0.025), (x, 4.3, -5.87), black)
 add_box("rail", (13.9, 0.15, 0.12), (0, 0.2, -5.8), steel)
@@ -183,7 +187,6 @@ def avatar(officer):
     if officer:
         add_box("cap", (1.5, 0.25, 1.32), (0, 1.13, 0), black, head)
         add_box("brim", (1.5, 0.07, 0.5), (0, 1.03, 0.68), black, head)
-        add_box("capbadge", (0.16, 0.15, 0.03), (0, 1.16, 0.66), new_mat("badge", "#8e9aa3", 0.42, 0.55), head)
         add_box("vest", (1.45, 1.35, 0.14), (0, 3.04, 0.49), black, body)
         add_box("badge", (0.22, 0.3, 0.05), (-0.36, 3.4, 0.6), steel, body)
         for x in (-0.42, 0.42):
@@ -201,7 +204,8 @@ def avatar(officer):
     for x in (-1, 1):
         a = add_empty("arm", (x * 0.96, 3.75, 0), body)
         add_box("upper", (0.58, 1.3, 0.65), (0, -0.62, 0), cloth, a)
-        add_box("hand", (0.54, 0.42, 0.59), (0, -1.45, 0.02), sk, a)
+        add_box("hand", (0.5, 0.44, 0.62), (0, -1.45, 0.04), sk, a)
+        add_box("thumb", (0.17, 0.3, 0.22), (0.3 if x > 0 else -0.3, -1.3, 0.3), sk, a)
         arms.append(a)
     if officer:
         add_box("finger", (0.15, 0.42, 0.15), (0, -1.84, 0.16), sk, arms[1])
@@ -276,6 +280,8 @@ add_light("POINT", "rim", (-3, 5, -3), 900.0, "#649fc2", size=0.5)
 add_light("AREA", "face_officer", (1.6, 5.2, 1.5), 45.0, "#ffe4c2", size=2.2, target=(0, 4.4, -1.2))
 add_light("AREA", "face_suspect", (-1.6, 5.2, 0.2), 45.0, "#dfeafa", size=2.2, target=(0, 4.4, 2.4))
 add_light("POINT", "rim_officer", (0.4, 5.4, -4.4), 260.0, "#7fb6e0", size=0.7)
+add_light("AREA", "wallwash_s", (0.0, 5.6, 4.4), 90.0, "#9cc0dd", size=3.0, target=(0, 4.0, 6.3))
+add_light("AREA", "wallwash_o", (0.0, 5.6, -4.2), 90.0, "#9cc0dd", size=3.0, target=(0, 4.0, -6.0))
 add_light("POINT", "rim_suspect", (-0.6, 4.6, 4.3), 200.0, "#9ec6e8", size=0.7)
 screen_light = add_light("POINT", "screenlight", (3.6, 4.2, -4.7), 0.0, "#5dc8ff", size=0.6)
 
@@ -360,21 +366,21 @@ def cam_at(t):
         return (-1.9 + q * 0.12, 3.36 + q * 0.08, 1.15), (-0.45, 2.72, -0.15), 34
     if t < 3.0:                      # officer, medium shot, slow push in
         q = smooth(1.2, 3.0, t)
-        return (3.4 - q * 0.25, 4.6, 4.3 - q * 0.3), FO, 34
+        return (3.4 - q * 0.25, 4.6, 4.3 - q * 0.3), (0, 4.55, -1.1), 34
     if t < 5.8:                      # suspect, medium shot, slow push in
         q = smooth(3.0, 5.8, t)
-        return (-3.4 + q * 0.25, 4.6, -3.05 + q * 0.3), FS, 34
+        return (-3.4 + q * 0.25, 4.6, -3.05 + q * 0.3), (0, 4.55, 2.35), 34
     if t < 6.65:                     # officer, tighter as he leans in
-        return (2.4, 4.55, 2.9), FO, 34
+        return (2.4, 4.55, 2.9), (0, 4.55, -1.1), 34
     if t < 8.9:                      # slow push in on the officer
         q = smooth(6.65, 8.9, t)
-        return (2.4 - q * 0.5, 4.55 - q * 0.05, 2.9 - q * 0.7), FO, 34 - q * 4
+        return (2.4 - q * 0.5, 4.55 - q * 0.05, 2.9 - q * 0.7), (0, 4.55, -1.1), 34 - q * 4
     if t < 9.32:                     # suspect eyes close-up
         return (0.9, 4.45, 0.75), FS, 46
     if t < 9.65:                     # the monitor powering on
         return (1.9, 4.35, 0.85), (3.6, 4.2, -5.6), 28
     q = smooth(9.65, 10, t)          # back to the suspect
-    return (-2.4 + q * 0.1, 4.5, -2.2 + q * 0.1), FS, 34
+    return (-2.4 + q * 0.1, 4.5, -2.2 + q * 0.1), (0, 4.55, 2.35), 34
 
 prev = None
 for f in range(1, 301):
