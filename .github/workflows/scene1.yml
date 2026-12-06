@@ -25,6 +25,7 @@ jobs:
           printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git clone -q --depth 1 --branch police-scene1 git@github.com:madaragood3-maker/knock-studio.git work
+          test -s work/public/audio/police/mix.wav
       - name: Dependencies
         working-directory: work
         run: npm ci
