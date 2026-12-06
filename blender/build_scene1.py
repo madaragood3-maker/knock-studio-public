@@ -427,7 +427,7 @@ def cam_at(t):
         return (-2.95 + q * 0.12, 4.62 - q * 0.04, 5.05 - q * 0.30), (f[0], f[1] - 0.10, f[2] - 0.10), 60 - q * 4
     if t < 26.6:                     # the suspect's reaction
         q = smooth(24.0, 26.6, t)
-        return (-4.20 + q * 0.22, 4.66, 0.60 + q * 0.12), (0.12, 4.46, 2.86), 42
+        return (-4.40 + q * 0.25, 5.25, -3.55 + q * 0.25), (0.0, 4.45, 2.05), 40
     return (-2.4, 4.5, -1.9), HS, 32   # hard cut to black
 
 prev = None
