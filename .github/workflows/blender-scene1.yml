@@ -1,0 +1,84 @@
+name: Blender scene 1
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "still or full"
+        default: "still"
+      frame:
+        description: "frame number for a still"
+        default: "60"
+      samples:
+        description: "Cycles samples"
+        default: "48"
+      res_x:
+        default: "1080"
+      res_y:
+        default: "1920"
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Blender
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/b.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz
+          tar -xf /tmp/b.tar.xz -C /opt
+          /opt/blender-4.2.23-linux-x64/blender -b --version | head -2
+      - name: Pull private content (audio)
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          chmod 600 "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone -q --depth 1 --branch police-scene1 git@github.com:madaragood3-maker/knock-studio.git "$RUNNER_TEMP/content"
+          ls -la "$RUNNER_TEMP/content/public/audio/police/"
+      - name: Render
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          export OUT_DIR="$GITHUB_WORKSPACE/out"
+          export WAV="$RUNNER_TEMP/content/public/audio/police/mix.wav"
+          export RES_X="${{ inputs.res_x }}" RES_Y="${{ inputs.res_y }}" SAMPLES="${{ inputs.samples }}"
+          if [ "${{ inputs.mode }}" = "still" ]; then
+            export MODE=stills STILLS="${{ inputs.frame }}"
+          else
+            export MODE=anim START=1 END=300
+          fi
+          s=$(date +%s)
+          /opt/blender-4.2.23-linux-x64/blender -b -P blender/build_scene1.py
+          echo "render_seconds=$(( $(date +%s) - s ))" >> "$GITHUB_STEP_SUMMARY"
+          ls -la out
+      - name: Save privately
+        if: always()
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/push_key"
+          chmod 600 "$RUNNER_TEMP/push_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          for attempt in 1 2 3 4 5; do
+            rm -rf "$RUNNER_TEMP/out"
+            git clone -q --depth 1 --branch renders git@github.com:madaragood3-maker/knock-studio.git "$RUNNER_TEMP/out"
+            mkdir -p "$RUNNER_TEMP/out/blender"
+            cp -a "$GITHUB_WORKSPACE"/out/*.png "$RUNNER_TEMP/out/blender/" 2>/dev/null || true
+            cp -a "$GITHUB_WORKSPACE"/out/frames/*.png "$RUNNER_TEMP/out/blender/" 2>/dev/null || true
+            cd "$RUNNER_TEMP/out"
+            git add -A
+            git -c user.name="Blender render" -c user.email="actions@users.noreply.github.com" commit -q -m "blender scene1 ${{ inputs.mode }} run${{ github.run_number }}" || { echo "nothing to commit"; exit 0; }
+            if git push -q origin renders; then echo pushed; exit 0; fi
+            cd "$GITHUB_WORKSPACE"
+            sleep $(( attempt * 3 ))
+          done
+          exit 1
