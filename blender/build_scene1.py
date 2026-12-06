@@ -380,7 +380,7 @@ TOTAL = 30.0              # seconds: three 10 s scenes
 
 def off_face(t):
     """world point of the officer's face, following body lean + root slide"""
-    th = 0.1 + smooth(1.2, 1.8, t) * 0.1 + smooth(6.5, 8.6, t) * 0.13 + smooth(20.0, 23.5, t) * 0.16
+    th = 0.1 + smooth(1.2, 1.8, t) * 0.1 + smooth(6.5, 8.6, t) * 0.13 + smooth(20.0, 23.5, t) * 0.10
     rz = -2.05 + smooth(20.0, 23.5, t) * 0.5
     return (0.0, 4.53 * math.cos(th), rz + 4.53 * math.sin(th))
 
@@ -424,7 +424,7 @@ def cam_at(t):
     if t < 24.0:                     # officer leans across the table
         q = smooth(20.0, 24.0, t)
         f = off_face(t)
-        return (3.06 - q * 0.32, 4.34 - q * 0.06, 3.26 - q * 0.30), (f[0], f[1] - 0.02, f[2]), 38
+        return (-2.95 + q * 0.12, 4.62 - q * 0.04, 5.05 - q * 0.30), (f[0], f[1] - 0.10, f[2] - 0.10), 60 - q * 4
     if t < 26.6:                     # the suspect's reaction
         q = smooth(24.0, 26.6, t)
         return (-4.20 + q * 0.22, 4.66, 0.60 + q * 0.12), (0.12, 4.46, 2.86), 42
@@ -493,7 +493,7 @@ for f in range(1, 901):
     kf(u["jaw"], "location", f, B((0, 0.13 - (mu - 1) * 0.05, 0.605)))
 
     # officer body: upright, then leaning across the table in scene 3
-    lean = smooth(20.0, 23.5, t) * 0.16
+    lean = smooth(20.0, 23.5, t) * 0.10
     ob_rot = 0.1 + smooth(1.2, 1.8, t) * 0.1 + smooth(6.5, 8.6, t) * 0.13 + lean
     kf(o["body"], "rotation_euler", f, rot3(ob_rot, 0, 0))
     kf(o["root"], "location", f, B((0, 0, -2.05 + smooth(20.0, 23.5, t) * 0.5)))
@@ -516,7 +516,7 @@ for f in range(1, 901):
     elif t < 20.0:
         a1 = (-0.35, 0, 0.06)
     else:                             # leaning, arm planted on the table
-        a1 = (-0.75, 0, 0.1)
+        a1 = (-0.30, 0, 0.06)
     kf(o["arms"][0], "rotation_euler", f, rot3(*a0))
     kf(o["arms"][1], "rotation_euler", f, rot3(*a1))
 
