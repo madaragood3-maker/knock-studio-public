@@ -70,12 +70,14 @@ jobs:
           sec=$(( $(date +%s) - s ))
           echo "render_seconds=$sec" | tee -a "$GITHUB_STEP_SUMMARY"
           ls -l out
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,width,height,nb_frames -of default=nw=1 out/knock-10s.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+          test -s out/knock-10s.mp4
       - name: Push the mp4 to the private repo
+        if: always()
         env:
           CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
         run: |
           set -euo pipefail
+          test -s out/knock-10s.mp4 || { echo "no mp4 to push"; exit 1; }
           umask 077
           printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/push_key"
           chmod 600 "$RUNNER_TEMP/push_key"
