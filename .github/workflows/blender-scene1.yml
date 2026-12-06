@@ -15,6 +15,12 @@ on:
         default: "1080"
       res_y:
         default: "1920"
+      start:
+        description: "first frame of the chunk (full mode)"
+        default: "1"
+      end:
+        description: "last frame of the chunk (full mode)"
+        default: "300"
 permissions:
   contents: read
 jobs:
@@ -52,7 +58,7 @@ jobs:
           if [ "${{ inputs.mode }}" = "still" ]; then
             export MODE=stills STILLS="${{ inputs.frame }}"
           else
-            export MODE=anim START=1 END=300
+            export MODE=anim START="${{ inputs.start }}" END="${{ inputs.end }}"
           fi
           s=$(date +%s)
           /opt/blender-4.2.23-linux-x64/blender -b -P blender/build_scene1.py
@@ -68,7 +74,8 @@ jobs:
           printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/push_key"
           chmod 600 "$RUNNER_TEMP/push_key"
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          for attempt in 1 2 3 4 5; do
+          sleep $((RANDOM % 25))
+          for attempt in 1 2 3 4 5 6; do
             rm -rf "$RUNNER_TEMP/out"
             git clone -q --depth 1 --branch renders git@github.com:madaragood3-maker/knock-studio.git "$RUNNER_TEMP/out"
             mkdir -p "$RUNNER_TEMP/out/blender"
