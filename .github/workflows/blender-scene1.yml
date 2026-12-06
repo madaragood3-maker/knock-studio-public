@@ -34,9 +34,20 @@ jobs:
       - name: Blender
         run: |
           set -euo pipefail
-          curl -sSL -o /tmp/b.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz
-          tar -xf /tmp/b.tar.xz -C /opt
-          /opt/blender-4.2.23-linux-x64/blender -b --version | head -2
+          for i in 1 2 3 4 5 6; do
+            for url in https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz https://mirrors.dotsrc.org/blender/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz; do
+              rm -f /tmp/b.tar.xz
+              if curl -fsSL --retry 3 --retry-delay 5 --max-time 900 -o /tmp/b.tar.xz "$url" && tar -tf /tmp/b.tar.xz > /dev/null 2>&1; then
+                tar -xf /tmp/b.tar.xz -C /opt
+                /opt/blender-4.2.23-linux-x64/blender -b --version | head -2
+                exit 0
+              fi
+              echo "download failed from $url, attempt $i"
+            done
+            sleep $((i * 10))
+          done
+          echo "could not fetch Blender"
+          exit 1
       - name: Pull private content (audio)
         env:
           CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
