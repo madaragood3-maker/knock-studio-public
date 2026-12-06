@@ -104,23 +104,25 @@ def add_empty(name, loc, parent=None):
 steel = new_mat("steel", "#a4b3bd", 0.24, 0.87)
 black = new_mat("black", "#080c11", 0.43)
 navy = new_mat("navy", "#101f38", 0.68)
-skin = new_mat("skin", "#c28d62", 0.63)
-lightskin = new_mat("lightskin", "#dfb68d", 0.65)
+skin = new_mat("skin", "#c08a60", 0.55)
+skin.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.04
+lightskin = new_mat("lightskin", "#dcb086", 0.58)
+lightskin.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.04
 white = new_mat("white", "#b9c5d0", 0.42)
 hoodie = new_mat("hoodie", "#30343b", 0.9)
 eye_dark = new_mat("eye_dark", "#101316", 0.35)
 eye_white = new_mat("eye_white", "#f2f2e6", 0.35)
 table_mat = new_mat("table", "#7d8f9b", 0.22, 0.85)
-floor_mat = new_mat("floor", "#14212a", 0.18, 0.35)
+floor_mat = new_mat("floor", "#101b23", 0.16, 0.25)
 
 # concrete wall: procedural noise bump
 wall_mat = new_mat("wall", "#3a4450", 0.94)
 nt = wall_mat.node_tree
 tex = nt.nodes.new("ShaderNodeTexNoise")
-tex.inputs["Scale"].default_value = 26.0
+tex.inputs["Scale"].default_value = 70.0
 tex.inputs["Detail"].default_value = 6.0
 bump = nt.nodes.new("ShaderNodeBump")
-bump.inputs["Strength"].default_value = 0.22
+bump.inputs["Strength"].default_value = 0.08
 nt.links.new(tex.outputs["Fac"], bump.inputs["Height"])
 nt.links.new(bump.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
 
@@ -181,7 +183,7 @@ def avatar(officer):
     if officer:
         add_box("cap", (1.5, 0.25, 1.32), (0, 1.13, 0), black, head)
         add_box("brim", (1.5, 0.07, 0.5), (0, 1.03, 0.68), black, head)
-        add_box("capbadge", (0.22, 0.2, 0.04), (0, 1.16, 0.69), steel, head)
+        add_box("capbadge", (0.16, 0.15, 0.03), (0, 1.16, 0.66), new_mat("badge", "#8e9aa3", 0.42, 0.55), head)
         add_box("vest", (1.45, 1.35, 0.14), (0, 3.04, 0.49), black, body)
         add_box("badge", (0.22, 0.3, 0.05), (-0.36, 3.4, 0.6), steel, body)
         for x in (-0.42, 0.42):
@@ -271,10 +273,10 @@ for x in (-1.1, 1.1):
 add_light("SPOT", "key", (0, 7.05, 0), 3400.0, "#ffe2b4", size=52, target=(0, 2, 0), radius=0.45)
 add_light("AREA", "fill", (3.8, 4, 1), 700.0, "#83badb", size=4.0, target=(0, 3, 0))
 add_light("POINT", "rim", (-3, 5, -3), 900.0, "#649fc2", size=0.5)
-add_light("AREA", "face_officer", (1.4, 5.3, 1.3), 90.0, "#ffe9cc", size=2.2, target=(0, 4.4, -1.2))
-add_light("AREA", "face_suspect", (-1.4, 5.3, 0.3), 90.0, "#e6f0fa", size=2.2, target=(0, 4.4, 2.4))
-add_light("POINT", "rim_officer", (0.4, 5.4, -4.4), 420.0, "#7fb6e0", size=0.7)
-add_light("POINT", "rim_suspect", (-0.6, 4.6, 4.3), 320.0, "#9ec6e8", size=0.7)
+add_light("AREA", "face_officer", (1.6, 5.2, 1.5), 45.0, "#ffe4c2", size=2.2, target=(0, 4.4, -1.2))
+add_light("AREA", "face_suspect", (-1.6, 5.2, 0.2), 45.0, "#dfeafa", size=2.2, target=(0, 4.4, 2.4))
+add_light("POINT", "rim_officer", (0.4, 5.4, -4.4), 260.0, "#7fb6e0", size=0.7)
+add_light("POINT", "rim_suspect", (-0.6, 4.6, 4.3), 200.0, "#9ec6e8", size=0.7)
 screen_light = add_light("POINT", "screenlight", (3.6, 4.2, -4.7), 0.0, "#5dc8ff", size=0.6)
 
 # world
@@ -283,7 +285,7 @@ sc.world = world
 world.use_nodes = True
 bg = world.node_tree.nodes["Background"]
 bg.inputs[0].default_value = hexlin("#101923")
-bg.inputs[1].default_value = 0.3
+bg.inputs[1].default_value = 0.16
 
 # ---------- camera ----------
 cd = bpy.data.cameras.new("cam")
@@ -346,29 +348,33 @@ FS = (0.0, 4.52, 1.85)    # suspect face plane
 FO = (0.0, 4.52, -0.6)    # officer face plane (three.js coords)
 FS = (0.0, 4.52, 1.85)    # suspect face plane
 
+FO = (0.0, 4.45, -0.6)    # officer face plane (three.js coords)
+FS = (0.0, 4.45, 1.85)    # suspect face plane
+
 def cam_at(t):
-    # Eye-level coverage from just above the table (|z| < 1.25), the only space clear
-    # of both heads. Officer is shot from his left, away from his pointing right arm.
+    # Medium shots from ~6 m, 35 deg off each face normal, off the centre line so the
+    # far character's head never blocks the sight line. Head, shoulders and chest in
+    # frame with room behind; the last beats tighten in.
     if t < 1.2:                      # macro low angle: cuffs slam the table
         q = smooth(0, 1.2, t)
         return (-1.9 + q * 0.12, 3.36 + q * 0.08, 1.15), (-0.45, 2.72, -0.15), 34
-    if t < 3.0:                      # officer, medium close-up, pushing in
+    if t < 3.0:                      # officer, medium shot, slow push in
         q = smooth(1.2, 3.0, t)
-        return (-1.15 + q * 0.1, 4.62, 1.25 - q * 0.1), FO, 74
-    if t < 5.8:                      # suspect, medium close-up, hands up
+        return (3.4 - q * 0.25, 4.6, 4.3 - q * 0.3), FO, 34
+    if t < 5.8:                      # suspect, medium shot, slow push in
         q = smooth(3.0, 5.8, t)
-        return (1.15 - q * 0.1, 4.62, 0.45 + q * 0.1), FS, 80
-    if t < 6.65:                     # tighter on the officer
-        return (-0.95, 4.62, 1.0), FO, 56
-    if t < 8.9:                      # slow push in
+        return (-3.4 + q * 0.25, 4.6, -3.05 + q * 0.3), FS, 34
+    if t < 6.65:                     # officer, tighter as he leans in
+        return (2.4, 4.55, 2.9), FO, 34
+    if t < 8.9:                      # slow push in on the officer
         q = smooth(6.65, 8.9, t)
-        return (-0.95 + q * 0.12, 4.62, 1.0 - q * 0.12), FO, 56 - q * 4
+        return (2.4 - q * 0.5, 4.55 - q * 0.05, 2.9 - q * 0.7), FO, 34 - q * 4
     if t < 9.32:                     # suspect eyes close-up
-        return (0.6, 4.45, 0.7), FS, 46
+        return (0.9, 4.45, 0.75), FS, 46
     if t < 9.65:                     # the monitor powering on
         return (1.9, 4.35, 0.85), (3.6, 4.2, -5.6), 28
-    q = smooth(9.65, 10, t)          # back to the suspect, light in the eyes
-    return (0.6 - q * 0.05, 4.45, 0.75), FS, 50
+    q = smooth(9.65, 10, t)          # back to the suspect
+    return (-2.4 + q * 0.1, 4.5, -2.2 + q * 0.1), FS, 34
 
 prev = None
 for f in range(1, 301):
