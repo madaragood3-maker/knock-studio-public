@@ -310,6 +310,7 @@ vfx.add("water", (p) => {
   const size: [number, number] = p.size ?? [40, 400];
   const mat = new THREE.ShaderMaterial({
     fog: true,
+    side: THREE.DoubleSide,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uT: { value: 0 }, uDeep: { value: new THREE.Color(p.deep ?? "#58bcc6") }, uLight: { value: new THREE.Color(p.light ?? "#8fd6da") },
       uLine: { value: new THREE.Color(p.line ?? "#eafcff") }, uLineAmt: { value: p.lineAmount ?? 0.75 },

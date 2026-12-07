@@ -151,7 +151,13 @@ export class Stickman {
     this.faceMesh = new THREE.Mesh(faceGeo, this.faceMat);
     this.faceMesh.renderOrder = 2;
     this.head.add(this.faceMesh);
-    this.head.add(buildHair(def.hair.style, def.hair.color));
+    // buildHair is authored for the blocky head (radius 0.6, origin at the chin); the stickman head is
+    // centred at the origin with radius HEAD_R, so the hair is scaled and dropped onto the skull.
+    const hair = buildHair(def.hair.style, def.hair.color);
+    const hs = HEAD_R / 0.57;
+    hair.scale.setScalar(hs);
+    hair.position.y = -HEAD_R;
+    this.head.add(hair);
     this.lean.add(this.head);
     this.setExpression(expression);
   }
