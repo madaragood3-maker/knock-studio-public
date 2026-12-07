@@ -53,7 +53,7 @@ const DEFAULT_COLORS: Stick2Colors = {
   eye: "#fdfdff",
   pupil: "#0b0e14",
   mouth: "#5b332b",
-  skin: "#f4ead6",     // the reference's pale head, not the coat colour: a dark ball cannot carry a face
+  skin: "#e3c49b",     // the reference's pale head, not the coat colour: a dark ball cannot carry a face
 };
 
 export class Stickman2 {
@@ -89,7 +89,7 @@ export class Stickman2 {
     const bodyMat = mat(this.colors.body, 0.5);
     const accentMat = mat(this.colors.accent, 0.42, 0.05);
     const shoeMat = mat(this.colors.shoe, 0.5);
-    const skinMat = mat(this.colors.skin, 0.62);
+    const skinMat = mat(this.colors.skin, 0.86);
     const shadow = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveShadow = true; return m; };
 
     this.root.add(this.lean);
@@ -174,21 +174,24 @@ export class Stickman2 {
     this.mouth.position.set(0, -0.44, HEAD_R * 0.9);
     this.head.add(this.mouth);
     // a flat cap, the way the reference's characters are dressed. buildHair is authored for a 0.57 head and a
-    // scaled copy wraps this one like a bob, covering the eyes, so the head wears a cap in the same colour instead.
-    // The crown stops above the brows so the face stays readable.
+    // scaled copy wraps this one like a bob that covers the eyes, so the head wears a cap in the same colour.
+    // The crown clears the skull (a 1.02 shell z-fights the head) and stops above the brows so the face stays open.
     if (def.hair?.style) {
-      const hatMat = mat(def.hair.color ?? "#2b2f3a", 0.6);
-      const crown = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 1.02, 36, 22, 0, Math.PI * 2, 0, Math.PI * 0.36), hatMat));
-      crown.scale.set(1.02, 0.9, 1.05);
-      crown.rotation.x = -0.1;
+      const hatMat = mat(def.hair.color ?? "#2b2f3a", 0.72);
+      const theta = Math.PI * 0.34;
+      const crownR = HEAD_R * 1.09;
+      const crown = shadow(new THREE.Mesh(new THREE.SphereGeometry(crownR, 40, 22, 0, Math.PI * 2, 0, theta), hatMat));
+      crown.scale.set(1.0, 0.86, 1.02);
+      crown.rotation.x = -0.08;
       this.head.add(crown);
-      const band = shadow(new THREE.Mesh(new THREE.TorusGeometry(HEAD_R * 0.99, 0.06, 8, 36), hatMat));
+      const rimY = crownR * 0.86 * Math.cos(theta);
+      const band = shadow(new THREE.Mesh(new THREE.TorusGeometry(crownR * Math.sin(theta) * 1.0, 0.055, 8, 40), hatMat));
       band.rotation.x = Math.PI / 2;
-      band.position.y = HEAD_R * 0.5;
+      band.position.y = rimY;
       this.head.add(band);
-      const brim = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 0.58, 26, 12), hatMat));
-      brim.scale.set(1.05, 0.09, 1.3);
-      brim.position.set(0, HEAD_R * 0.45, HEAD_R * 0.74);
+      const brim = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 0.55, 28, 12), hatMat));
+      brim.scale.set(1.08, 0.085, 1.3);
+      brim.position.set(0, rimY + 0.02, HEAD_R * 0.92);
       brim.rotation.x = -0.1;
       this.head.add(brim);
     }
