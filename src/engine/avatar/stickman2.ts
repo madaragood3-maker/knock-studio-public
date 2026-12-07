@@ -11,7 +11,6 @@ import * as THREE from "three";
 import type { CharacterDef } from "../../schema/cast";
 import type { Pose } from "../anim/clips";
 import { EXPRESSIONS, type FaceOpts, type FaceSpec, type Mouth, type Eyes, type Brows } from "./faces";
-import { buildHair } from "./hair";
 
 const d2r = Math.PI / 180;
 
@@ -174,12 +173,24 @@ export class Stickman2 {
     this.mouth = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), mouthMat));
     this.mouth.position.set(0, -0.44, HEAD_R * 0.9);
     this.head.add(this.mouth);
-    // hair: buildHair is authored for the blocky head (radius 0.57, origin at the chin), so it is scaled onto the skull
+    // a flat cap, the way the reference's characters are dressed. buildHair is authored for a 0.57 head and a
+    // scaled copy wraps this one like a bob, covering the eyes, so the head wears a cap in the same colour instead.
+    // The crown stops above the brows so the face stays readable.
     if (def.hair?.style) {
-      const hair = buildHair(def.hair.style, def.hair.color);
-      hair.scale.setScalar(HEAD_R / 0.57);
-      hair.position.y = -HEAD_R;
-      this.head.add(hair);
+      const hatMat = mat(def.hair.color ?? "#2b2f3a", 0.6);
+      const crown = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 1.02, 36, 22, 0, Math.PI * 2, 0, Math.PI * 0.36), hatMat));
+      crown.scale.set(1.02, 0.9, 1.05);
+      crown.rotation.x = -0.1;
+      this.head.add(crown);
+      const band = shadow(new THREE.Mesh(new THREE.TorusGeometry(HEAD_R * 0.99, 0.06, 8, 36), hatMat));
+      band.rotation.x = Math.PI / 2;
+      band.position.y = HEAD_R * 0.5;
+      this.head.add(band);
+      const brim = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 0.58, 26, 12), hatMat));
+      brim.scale.set(1.05, 0.09, 1.3);
+      brim.position.set(0, HEAD_R * 0.45, HEAD_R * 0.74);
+      brim.rotation.x = -0.1;
+      this.head.add(brim);
     }
 
     // ---- arms: shoulder -> elbow -> wrist -> hand, with orange cuffs and mitts
