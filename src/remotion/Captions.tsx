@@ -3,7 +3,7 @@
 //   baseline at y = 680 of 960 as measured by the analysis; 682 here after matching glyph boxes on two reference frames, centred, never wraps, hard switch on the word's first frame, never blank
 //   once speech has started, holds through pauses. All pixel values scale with the frame height.
 // Captions are drawn in the DOM above the 3D canvas, so they are never shaken or motion-blurred.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 export type Caption = { w: string; f: number }; // text as displayed, first frame
@@ -34,17 +34,34 @@ export const Captions: React.FC<{ captions: Caption[] }> = ({ captions }) => {
   let word: string | null = null;
   for (const c of captions) if (c.f <= frame) word = c.w; else break;
   if (!ready || word === null) return null;
-  const k = height / 960, size = 58 * k; // Arabic captions: fixed size
+  const k = height / 960;
+  // Per-word size: one Arabic word can be wider than the frame at the nominal size, so the word is
+  // measured and shrunk to fit 88% of the width rather than dropping back to phrase chunks.
+  const size = useMemo(() => {
+    const nominal = 58 * k, maxW = width * 0.88;
+    try {
+      const c = document.createElement("canvas").getContext("2d")!;
+      c.font = `800 ${nominal}px ${FONT}`;
+      const wpx = c.measureText(word as string).width;
+      return wpx > maxW ? Math.max(30 * k, nominal * (maxW / wpx)) : nominal;
+    } catch { return nominal; }
+  }, [word, width, k]);
   const base: React.CSSProperties = {
     position: "absolute", left: 0, width, textAlign: "center", whiteSpace: "nowrap",
     top: CAPTION_TUNE.baseline * k - ASCENT * size, fontFamily: FONT, fontSize: size, lineHeight: 1.4, fontWeight: 800, direction: "rtl",
     WebkitTextStroke: `${CAPTION_TUNE.outline * 2 * k}px #000`, paintOrder: "stroke fill", letterSpacing: 0,
   };
   const s = CAPTION_TUNE.shadow * k;
+  // Even in: a short fade with a small rise so a word-by-word cut does not flicker. The word holds
+  // until the next one replaces it, so there is no outgoing animation to fight the next word.
+  const startF = captions.filter((c) => c.f <= frame).slice(-1)[0]?.f ?? frame;
+  const age = frame - startF;
+  const op = Math.min(1, (age + 1) / 3);
+  const rise = (1 - op) * 8 * k;
   return (
     <>
-      <div style={{ ...base, color: "#000", transform: `translate(${s}px, ${s}px)` }}>{word}</div>
-      <div style={{ ...base, color: "#FCFCFC" }}>{word}</div>
+      <div style={{ ...base, color: "#000", opacity: op, transform: `translate(${s}px, ${s + rise}px)` }}>{word}</div>
+      <div style={{ ...base, color: "#FCFCFC", opacity: op, transform: `translateY(${rise}px)` }}>{word}</div>
     </>
   );
 };

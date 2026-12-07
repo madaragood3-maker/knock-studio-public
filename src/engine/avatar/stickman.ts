@@ -88,9 +88,17 @@ export class Stickman {
     torsoRim.position.copy(torso.position);
     this.lean.add(torsoRim);
 
+    // shoulders: two rounded caps at the shoulder line so the torso reads as a garment, not a capsule
+    const shoulderCap = new THREE.SphereGeometry(0.36, 16, 12);
+    for (const sx of [-1, 1]) {
+      const capM = shadow(new THREE.Mesh(shoulderCap, skinMat(outfit.torso.color)));
+      capM.position.set(sx * 0.42, SHOULDER_Y - 0.02, 0);
+      capM.scale.set(1.05, 0.92, 0.95);
+      this.lean.add(capM);
+    }
     // a collar and three buttons: cheap detail that reads as clothing at phone size
     const trim = new THREE.MeshStandardMaterial({ color: "#f2efe9", roughness: 0.6 });
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 8, 18), trim);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.075, 8, 20), trim);
     collar.rotation.x = Math.PI / 2;
     collar.position.set(0, HIP_Y + TORSO_H - 0.16, 0.06);
     this.lean.add(collar);
