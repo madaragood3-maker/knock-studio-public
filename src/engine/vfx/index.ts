@@ -517,6 +517,38 @@ vfx.add("flood", (p, seed) => {
 
   const group = new THREE.Group();
   group.add(m, foam);
+
+  // churn: a brighter broken band riding just behind the foam, so the leading edge has weight
+  const churnMat = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.35, depthWrite: false });
+  const churn = new THREE.Mesh(new THREE.PlaneGeometry(size[0], 7.5), churnMat);
+  churn.rotation.x = -Math.PI / 2;
+  group.add(churn);
+
+  // spray: droplets thrown off the edge, each on its own arc, all from the frame number
+  const SPRAY = Math.round(p.spray ?? 46);
+  const sprayGeo = new THREE.BufferGeometry();
+  const sprayPos = new Float32Array(SPRAY * 3);
+  sprayGeo.setAttribute("position", new THREE.BufferAttribute(sprayPos, 3));
+  const sprayMat = new THREE.PointsMaterial({
+    size: p.spraySize ?? 0.34, map: disc(), transparent: true, depthWrite: false,
+    color: new THREE.Color(p.foam ?? "#eaf7f7"), opacity: p.sprayOpacity ?? 0.8, sizeAttenuation: true,
+  });
+  const spray = new THREE.Points(sprayGeo, sprayMat);
+  spray.frustumCulled = false;
+  group.add(spray);
+
+  // debris: planks and chunks riding the flood, bobbing and turning
+  const DEB = Math.round(p.debris ?? 9);
+  const debMat = new THREE.MeshStandardMaterial({ color: "#5b4632", roughness: 0.95 });
+  const deb: THREE.Mesh[] = [];
+  const dr = rng(seed + 29);
+  for (let i = 0; i < DEB; i++) {
+    const g = new THREE.BoxGeometry(0.5 + dr() * 1.4, 0.16 + dr() * 0.2, 0.35 + dr() * 0.9);
+    const mesh = new THREE.Mesh(g, debMat);
+    mesh.castShadow = true;
+    deb.push(mesh);
+    group.add(mesh);
+  }
   const y0 = p.y0 ?? m.position.y, y1 = p.y1 ?? y0, f0 = p.f0 ?? 0, f1 = p.f1 ?? 0;
   return {
     object: group,
@@ -527,8 +559,34 @@ vfx.add("flood", (p, seed) => {
       ft.offset.x = t * 0.05;
       const y = f1 > f0 ? y0 + (y1 - y0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0))) : y1;
       m.position.y = y;
-      foam.position.set(m.position.x, y + 0.03, m.position.z + size[1] * 0.5 - 0.8);
+      const edge = m.position.z + size[1] * 0.5 - 0.8;
+      foam.position.set(m.position.x, y + 0.03, edge);
       foamMat.opacity = (p.foamAmount ?? 0.5) * (0.75 + 0.25 * Math.sin(t * 1.7));
+      churn.position.set(m.position.x, y + 0.02, edge - 4.2);
+      churnMat.opacity = 0.3 * (0.7 + 0.3 * Math.sin(t * 2.3 + 1.1));
+      // droplets: each one loops on its own arc from the edge, thrown up and falling back
+      for (let i = 0; i < SPRAY; i++) {
+        const ph = (t * (0.9 + (i % 7) * 0.11) + i * 0.137) % 1;
+        const u = i / Math.max(1, SPRAY - 1);
+        const x = m.position.x + (u - 0.5) * size[0] * 0.92 + Math.sin(i * 3.1) * 0.6;
+        const z = edge - ph * (2.2 + (i % 5) * 0.5);
+        const rise = Math.sin(ph * Math.PI) * (0.7 + (i % 4) * 0.35);
+        sprayPos[i * 3] = x;
+        sprayPos[i * 3 + 1] = y + rise;
+        sprayPos[i * 3 + 2] = z;
+      }
+      sprayGeo.attributes.position.needsUpdate = true;
+      sprayMat.opacity = (p.sprayOpacity ?? 0.8) * (0.6 + 0.4 * Math.sin(t * 3.1));
+      // debris rides the surface, drifting downstream and turning slowly
+      deb.forEach((d, i) => {
+        const sp = 0.5 + (i % 4) * 0.14;
+        d.position.set(
+          m.position.x + (hash01(i, 3) - 0.5) * size[0] * 0.8,
+          y + 0.12 + Math.sin(t * 1.3 + i) * 0.06,
+          m.position.z + ((hash01(i, 7) * size[1] - size[1] * 0.5) + t * sp * 1.6) % size[1] - size[1] * 0.5,
+        );
+        d.rotation.set(Math.sin(t * 0.9 + i) * 0.12, t * 0.3 + i, Math.cos(t * 0.7 + i) * 0.1);
+      });
     },
   };
 });

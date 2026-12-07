@@ -71,6 +71,8 @@ export class Stickman2 {
   private sclera: Record<"L" | "R", THREE.Mesh> = { L: null as unknown as THREE.Mesh, R: null as unknown as THREE.Mesh };
   private brow: Record<"L" | "R", THREE.Mesh> = { L: null as unknown as THREE.Mesh, R: null as unknown as THREE.Mesh };
   private mouth: THREE.Mesh;
+  private palm: Record<"L" | "R", THREE.Mesh> = { L: null as unknown as THREE.Mesh, R: null as unknown as THREE.Mesh };
+  private thumb: Record<"L" | "R", THREE.Mesh> = { L: null as unknown as THREE.Mesh, R: null as unknown as THREE.Mesh };
   private colors: Stick2Colors;
   private lastFace = "";
 
@@ -192,10 +194,12 @@ export class Stickman2 {
       palm.scale.set(0.85, 1.1, 0.7);
       palm.position.y = -0.14;
       this.wrist[side].add(palm);
+      this.palm[side] = palm;
       const thumb = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.12, 5, 8), accentMat));
       thumb.position.set(-sx * 0.13, -0.12, 0.06);
       thumb.rotation.z = sx * 0.7;
       this.wrist[side].add(thumb);
+      this.thumb[side] = thumb;
     }
 
     // ---- legs: hip -> knee -> ankle -> shoe
@@ -257,6 +261,10 @@ export class Stickman2 {
       this.hip[s].rotation.set(-g(s + ".hipPitch"), 0, (s === "L" ? -1 : 1) * g(s + ".hipRoll"));
       this.knee[s].rotation.x = g(s + ".kneePitch");
       this.ankle[s].rotation.x = g(s + ".anklePitch");
+      // grip: 0 = open mitt, 1 = closed fist around a held object
+      const grip = Math.min(1, Math.max(0, p[s + ".grip"] ?? 0));
+      this.palm[s].scale.set(0.85 + grip * 0.22, 1.1 - grip * 0.24, 0.7 + grip * 0.16);
+      this.thumb[s].rotation.z = (s === "L" ? 1 : -1) * (0.7 - grip * 0.9);
     }
   }
 

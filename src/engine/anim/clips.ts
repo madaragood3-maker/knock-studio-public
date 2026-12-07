@@ -246,5 +246,7 @@ clips.add("pickUpPro", {
     "R.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 36 }, { f: 22, v: 40 }, { f: 34, v: 4 }],
     rootY: [{ f: 0, v: 0 }, { f: 14, v: -0.42, ease: "smooth" }, { f: 24, v: -0.44 }, { f: 34, v: 0, ease: "smooth" }],
     headPitch: [{ f: 0, v: 0 }, { f: 12, v: 22 }, { f: 22, v: 18 }, { f: 34, v: 0 }],
+    // the fist closes on what it grabbed, then stays shut as he stands up
+    "R.grip": [{ f: 0, v: 0 }, { f: 22, v: 0 }, { f: 27, v: 1, ease: "snap" }, { f: 34, v: 1 }],
   },
 });

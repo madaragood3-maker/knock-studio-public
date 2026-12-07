@@ -20,9 +20,11 @@ export type WadiParams = {
   scatter: number;
   /** wear the photographed CC0 rock set instead of the canvas noise (needs preloadTextures) */
   textured?: boolean;
+  /** how busy the valley is: 1 = the story set, 2 = dense with props and debris */
+  density?: number;
 };
 
-export const WADI_DEFAULTS: WadiParams = { seed: 7, width: 17, dam: true, beacon: false, scatter: 1, textured: false };
+export const WADI_DEFAULTS: WadiParams = { seed: 7, width: 17, dam: true, beacon: false, scatter: 1, textured: false, density: 1 };
 
 const sandCanvas = (S: number, seed: number, light: string, dark: string, pebbles: number) => {
   const c = document.createElement("canvas");
@@ -170,17 +172,73 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
     const damMat = (p.textured ? rockSurface({ tint: "#9a958c", repeat: [10, 2], normal: 2.2, rough: 0.95 }) : null)
       ?? new THREE.MeshStandardMaterial({ color: "#6d6a63", roughness: 0.9 });
     const dam = new THREE.Group();
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(78, 16, 3), damMat);
-    wall.position.y = 4;
-    dam.add(wall);
-    for (let i = 0; i < 5; i++) { // spillway bays: gaps cut by standing piers
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 9, 4.2), damMat);
-      pier.position.set((i - 2) * 9, 7.5, 0);
-      dam.add(pier);
+    const steel = new THREE.MeshStandardMaterial({ color: "#5c6166", roughness: 0.55, metalness: 0.6 });
+    const rail = new THREE.MeshStandardMaterial({ color: "#8d9299", roughness: 0.5, metalness: 0.5 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(78, 17, 6), damMat);
+    body.position.set(0, 4.5, 0);
+    dam.add(body);
+    const slope = new THREE.Mesh(new THREE.BoxGeometry(78, 19, 5), damMat);
+    slope.position.set(0, 4, 4.2);
+    slope.rotation.x = -0.16;
+    dam.add(slope);
+    for (let i = -4; i <= 4; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 15, 7.5), damMat);
+      b.position.set(i * 8.6, 5.5, 5.4);
+      b.rotation.x = -0.16;
+      dam.add(b);
     }
-    const parapet = new THREE.Mesh(new THREE.BoxGeometry(78, 1.1, 3.6), damMat);
-    parapet.position.y = 12.4;
-    dam.add(parapet);
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(80, 0.9, 6.4), damMat);
+    crest.position.set(0, 13.2, 0);
+    dam.add(crest);
+    for (const zz of [-3.1, 3.1]) {
+      const kerb = new THREE.Mesh(new THREE.BoxGeometry(80, 0.5, 0.5), damMat);
+      kerb.position.set(0, 13.8, zz);
+      dam.add(kerb);
+      for (let i = -13; i <= 13; i++) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.2, 6), rail);
+        post.position.set(i * 3, 14.9, zz);
+        dam.add(post);
+      }
+      for (const yy of [14.3, 15.6]) {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 78, 6), rail);
+        bar.rotation.z = Math.PI / 2;
+        bar.position.set(0, yy, zz);
+        dam.add(bar);
+      }
+    }
+    for (let i = -1; i <= 1; i++) {
+      const x = i * 9.4;
+      const bay = new THREE.Mesh(new THREE.BoxGeometry(7.6, 9.6, 7.2), new THREE.MeshStandardMaterial({ color: "#2f3338", roughness: 0.9 }));
+      bay.position.set(x, 7.4, 0.4);
+      dam.add(bay);
+      for (const sx of [-1, 1]) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.7, 10.4, 8.2), steel);
+        frame.position.set(x + sx * 4.1, 7.4, 0.4);
+        dam.add(frame);
+      }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.8, 8.2), steel);
+      top.position.set(x, 12.7, 0.4);
+      dam.add(top);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.4, 0.7), steel);
+      leaf.position.set(x, 11.4, 4.0);
+      dam.add(leaf);
+      for (const sx of [-1, 1]) {
+        const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 5), rail);
+        chain.position.set(x + sx * 2.4, 12.0, 4.0);
+        dam.add(chain);
+      }
+    }
+    for (let i = 0; i < 12; i++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 1.1), damMat);
+      step.position.set(-30, 1.4 + i * 1.05, 6.6 - i * 0.42);
+      dam.add(step);
+    }
+    const house = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.4, 4.2), new THREE.MeshStandardMaterial({ color: "#b7ac97", roughness: 0.9 }));
+    house.position.set(24, 15.4, 0);
+    dam.add(house);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.4, 4.8), steel);
+    roof.position.set(24, 17.2, 0);
+    dam.add(roof);
     dam.position.set(0, 0, -62);
     dam.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
     scene.add(dam);
@@ -206,5 +264,85 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
     bush.position.set(sx * (p.width - 4 - hash01(i + 9, seed) * 9), 0.15, -40 + hash01(i + 4, seed) * 100);
     bush.castShadow = true;
     scene.add(bush);
+  }
+
+  // ---- props: the valley is not an empty plane. Debris, a stranded vehicle, a sign, barrels, boulders, a culvert.
+  const D = Math.max(0, p.density ?? 1);
+  if (D > 0) {
+    const rust = new THREE.MeshStandardMaterial({ color: "#8a4a2a", roughness: 0.85, metalness: 0.25 });
+    const paint = new THREE.MeshStandardMaterial({ color: "#3f6b78", roughness: 0.6, metalness: 0.3 });
+    const metal = new THREE.MeshStandardMaterial({ color: "#8d9299", roughness: 0.5, metalness: 0.55 });
+    const stoneMat = (p.textured ? rockSurface({ tint: "#a98b68", repeat: [2, 2], normal: 1.8 }) : null)
+      ?? new THREE.MeshStandardMaterial({ color: "#7d6650", roughness: 1, flatShading: true });
+
+    for (let i = 0; i < Math.round(10 * D); i++) {
+      const sxs = hash01(i + 1, seed + 7) > 0.5 ? 1 : -1;
+      const r = 0.8 + hash01(i + 5, seed) * 2.4;
+      const b = new THREE.Mesh(rock(r, seed + i * 3, 0.75), stoneMat);
+      b.position.set(sxs * (6 + hash01(i + 11, seed) * (p.width - 9)), r * 0.45, -30 + hash01(i + 13, seed) * 90);
+      b.rotation.y = hash01(i + 17, seed) * 6.28;
+      b.castShadow = true; b.receiveShadow = true;
+      scene.add(b);
+    }
+    const drift = new THREE.MeshStandardMaterial({ color: "#b9a488", roughness: 1 });
+    for (let i = 0; i < Math.round(5 * D); i++) {
+      const sxs = hash01(i + 21, seed) > 0.5 ? 1 : -1;
+      const len = 2.4 + hash01(i + 23, seed) * 3.4;
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, len, 7), drift);
+      log.rotation.set(Math.PI / 2 + (hash01(i + 29, seed) - 0.5) * 0.4, hash01(i + 31, seed) * 6.28, 0);
+      log.position.set(sxs * (5 + hash01(i + 37, seed) * (p.width - 12)), 0.22, -20 + hash01(i + 41, seed) * 80);
+      log.castShadow = true;
+      scene.add(log);
+    }
+    for (let i = 0; i < Math.round(3 * D); i++) {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 16), i % 2 ? rust : paint);
+      const tipped = i === 2;
+      b.position.set(-7 + i * 2.6, tipped ? 0.55 : 0.75, 21 + i * 1.4);
+      if (tipped) b.rotation.z = Math.PI / 2;
+      b.castShadow = true;
+      scene.add(b);
+      if (!tipped) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.05, 6, 18), metal);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(b.position.x, 1.0, b.position.z);
+        scene.add(ring);
+      }
+    }
+    const truck = new THREE.Group();
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 5.2), paint); bed.position.y = 1.15; truck.add(bed);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.15, 2.3), paint); cab.position.set(0, 1.95, -0.7); truck.add(cab);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.6, 2.1), new THREE.MeshStandardMaterial({ color: "#1a2a33", roughness: 0.25, metalness: 0.2 }));
+    glass.position.set(0, 2.05, -0.7); truck.add(glass);
+    const tyre = new THREE.MeshStandardMaterial({ color: "#1b1d20", roughness: 0.9 });
+    for (const [wx, wz] of [[-1.25, 1.5], [1.25, 1.5], [-1.25, -1.5], [1.25, -1.5]]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 14), tyre);
+      w.rotation.z = Math.PI / 2; w.position.set(wx, 0.62, wz); truck.add(w);
+    }
+    truck.position.set(-8.4, 0, 16);
+    truck.rotation.y = 0.5;
+    truck.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+    scene.add(truck);
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 8), metal);
+    post.position.set(4.6, 1.6, 30);
+    post.rotation.z = 0.08;
+    post.castShadow = true;
+    scene.add(post);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: "#e0b23c", roughness: 0.6 }));
+    panel.position.set(4.7, 3.0, 30);
+    panel.rotation.z = 0.08;
+    panel.castShadow = true;
+    scene.add(panel);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 0.1), new THREE.MeshStandardMaterial({ color: "#231f1a", roughness: 0.8 }));
+    band.position.set(4.7, 3.0, 29.96);
+    band.rotation.z = 0.08;
+    scene.add(band);
+
+    const culvert = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3.2, 20, 1, true),
+      new THREE.MeshStandardMaterial({ color: "#9a958c", roughness: 0.95, side: THREE.DoubleSide }));
+    culvert.rotation.set(Math.PI / 2, 0, 0.2);
+    culvert.position.set(11.5, 1.4, 8);
+    culvert.castShadow = true;
+    scene.add(culvert);
   }
 };

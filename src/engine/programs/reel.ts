@@ -62,6 +62,29 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       g.traverse((o) => { o.castShadow = true; });
       hand.add(g);
     }
+    // an object carried in the hand: built once, hidden until its frame, then it follows the wrist
+    let held: { obj: THREE.Object3D; from: number } | null = null;
+    if (a.held) {
+      const g = new THREE.Group();
+      if (a.held.kind === "stone") {
+        const geo = new THREE.IcosahedronGeometry(0.24, 1);
+        const pos = geo.getAttribute("position"), v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); v.multiplyScalar(0.82 + hash01(i, 7) * 0.36); pos.setXYZ(i, v.x, v.y * 0.8, v.z); }
+        geo.computeVertexNormals();
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: "#6b5a48", roughness: 0.95, flatShading: true }));
+        m.castShadow = true;
+        g.add(m);
+      } else {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.5, 7), new THREE.MeshStandardMaterial({ color: "#4a3a2a", roughness: 0.95 }));
+        m.rotation.z = Math.PI / 2;
+        m.castShadow = true;
+        g.add(m);
+      }
+      g.scale.setScalar(a.held.scale ?? 1);
+      g.visible = false;
+      av.handAnchor("R").add(g);
+      held = { obj: g, from: a.held.from };
+    }
     const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
     blob.position.set(a.pos[0], 0.02, a.pos[1]);
     scene.add(blob);
@@ -79,7 +102,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       }
       return [x, z, dist, a.yaw !== undefined ? THREE.MathUtils.degToRad(a.yaw) : head];
     };
-    return { av, a, at, blob, path };
+    return { av, a, at, blob, path, held };
   });
   const seed = index * 7919 + 13;
   const fx = (spec.vfx ?? []).map((v, k) => {
@@ -95,7 +118,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     return built;
   });
   const update = (local: number) => {
-    actors.forEach(({ av, a, at, blob, path }, ai) => {
+    actors.forEach(({ av, a, at, blob, path, held }, ai) => {
       const [x, z, dist, heading] = at(local);
       av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
       const pose: Pose = {};
@@ -110,6 +133,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       if (word && k - word[0] < 3) pose.headPitch = (pose.headPitch ?? 0) + 4;   // a small nod on each word
       const period = 78 + Math.floor(hash01(ai * 17 + 3, seed) * 44), off = Math.floor(hash01(ai * 29 + 11, seed) * period);
       const blink = a.blink !== false && ((k + off) % period) < 3;
+      if (held) held.obj.visible = local >= held.from;
       av.setPose(pose);
       av.setExpression(a.faces?.length ? evalStep(a.faces, k) : "neutralTalk", mouth || blink || a.look ? { mouth, blink, look: a.look } : undefined);
     });

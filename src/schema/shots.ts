@@ -31,6 +31,8 @@ export const actorSpec = z.object({
   contactShadow: z.number().min(0).max(1).optional(),
   /** item carried in the right hand */
   prop: z.enum(["spear"]).optional(),
+  /** an object carried in the right hand: hidden until `from`, then held in the closed fist */
+  held: z.object({ kind: z.enum(["stone", "branch"]), from: z.number(), scale: z.number().positive().optional() }).strict().optional(),
   propColor: z.string().optional(),
 }).strict();
 
