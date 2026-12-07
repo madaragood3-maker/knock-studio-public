@@ -546,7 +546,11 @@ vfx.add("flood", (p, seed) => {
   // foam streaks riding the whole surface: the current, not just one band
   const streakTex = foamTexture(seed + 17);
   streakTex.repeat.set(Math.max(2, size[0] / 22), Math.max(2, size[1] / 22));
-  const streakMat = new THREE.MeshBasicMaterial({ map: streakTex, transparent: true, opacity: p.streak ?? 0.3, depthWrite: false });
+  const streakMat = new THREE.MeshBasicMaterial({
+    map: streakTex, transparent: true, opacity: p.streak ?? 0.3, depthWrite: false,
+    // the streaks sit a hair above the water; without the offset the two planes fight and read as big triangles
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  });
   const streaks = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), streakMat);
   streaks.rotation.x = -Math.PI / 2;
 
@@ -630,7 +634,7 @@ vfx.add("flood", (p, seed) => {
       }
       posAttr.needsUpdate = true;
       geo.computeVertexNormals();
-      streaks.position.set(m.position.x, y + 0.05, m.position.z);
+      streaks.position.set(m.position.x, y + 0.16, m.position.z);
       const edge = m.position.z + size[1] * 0.5 - 0.8;
       foam.position.set(m.position.x, y + 0.08, edge);
       foamMat.opacity = (p.foamAmount ?? 0.5) * (0.75 + 0.25 * Math.sin(t * 1.7));

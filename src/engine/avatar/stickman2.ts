@@ -11,6 +11,7 @@ import * as THREE from "three";
 import type { CharacterDef } from "../../schema/cast";
 import type { Pose } from "../anim/clips";
 import { EXPRESSIONS, type FaceOpts, type FaceSpec, type Mouth, type Eyes, type Brows } from "./faces";
+import { buildHair } from "./hair";
 
 const d2r = Math.PI / 180;
 
@@ -43,15 +44,17 @@ export type Stick2Colors = {
   eye: string;
   pupil: string;
   mouth: string;
+  skin: string;
 };
 
 const DEFAULT_COLORS: Stick2Colors = {
   body: "#1d2b40",     // the reference's dark navy
   accent: "#ff7a1a",   // the reference's orange
   shoe: "#12161f",
-  eye: "#f7f9fc",
+  eye: "#fdfdff",
   pupil: "#0b0e14",
-  mouth: "#f7f9fc",
+  mouth: "#5b332b",
+  skin: "#f4ead6",     // the reference's pale head, not the coat colour: a dark ball cannot carry a face
 };
 
 export class Stickman2 {
@@ -82,10 +85,12 @@ export class Stickman2 {
       body: def.outfit.torso.color ?? DEFAULT_COLORS.body,
       accent: (def.outfit.torso.kind === "coat" ? def.outfit.torso.trim : undefined) ?? DEFAULT_COLORS.accent,
       shoe: def.outfit.legs.shoes ?? DEFAULT_COLORS.shoe,
+      skin: def.skin ?? DEFAULT_COLORS.skin,
     };
     const bodyMat = mat(this.colors.body, 0.5);
     const accentMat = mat(this.colors.accent, 0.42, 0.05);
     const shoeMat = mat(this.colors.shoe, 0.5);
+    const skinMat = mat(this.colors.skin, 0.62);
     const shadow = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveShadow = true; return m; };
 
     this.root.add(this.lean);
@@ -133,10 +138,10 @@ export class Stickman2 {
     this.neck.position.y = NECK_H;
     this.neck.add(this.head);
     this.head.position.y = HEAD_R * 0.86;
-    const headMesh = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R, 40, 28), bodyMat));
+    const headMesh = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R, 40, 28), skinMat));
     this.head.add(headMesh);
     // a slightly flattened face plate in the head's own colour, so the eyes sit on a surface, not in air
-    const plate = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 1.005, 32, 24, Math.PI * 0.5 - 0.7, 1.4, Math.PI * 0.5 - 0.72, 1.1), bodyMat);
+    const plate = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 1.005, 32, 24, Math.PI * 0.5 - 0.7, 1.4, Math.PI * 0.5 - 0.72, 1.1), skinMat);
     this.head.add(plate);
 
     const eyeWhiteMat = mat(this.colors.eye, 0.35);
@@ -161,7 +166,7 @@ export class Stickman2 {
       this.head.add(br);
     }
     // nose: a small wedge
-    const nose = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 8), bodyMat));
+    const nose = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 8), skinMat));
     nose.rotation.x = Math.PI / 2;
     nose.position.set(0, -0.06, HEAD_R * 0.99);
     this.head.add(nose);
@@ -169,6 +174,13 @@ export class Stickman2 {
     this.mouth = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), mouthMat));
     this.mouth.position.set(0, -0.44, HEAD_R * 0.9);
     this.head.add(this.mouth);
+    // hair: buildHair is authored for the blocky head (radius 0.57, origin at the chin), so it is scaled onto the skull
+    if (def.hair?.style) {
+      const hair = buildHair(def.hair.style, def.hair.color);
+      hair.scale.setScalar(HEAD_R / 0.57);
+      hair.position.y = -HEAD_R;
+      this.head.add(hair);
+    }
 
     // ---- arms: shoulder -> elbow -> wrist -> hand, with orange cuffs and mitts
     for (const side of ["L", "R"] as const) {
