@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { fbmField } from "../tex/textures";
 import { groundRelief, rubbleMaterial } from "../tex/relief";
 import { hash01 } from "../core/rng";
+import { rockSurface } from "../tex/pbr";
 
 export type WadiParams = {
   seed: number;
@@ -17,9 +18,11 @@ export type WadiParams = {
   beacon: boolean;
   /** a few dead bushes and stones scattered on the banks */
   scatter: number;
+  /** wear the photographed CC0 rock set instead of the canvas noise (needs preloadTextures) */
+  textured?: boolean;
 };
 
-export const WADI_DEFAULTS: WadiParams = { seed: 7, width: 17, dam: true, beacon: false, scatter: 1 };
+export const WADI_DEFAULTS: WadiParams = { seed: 7, width: 17, dam: true, beacon: false, scatter: 1, textured: false };
 
 const sandCanvas = (S: number, seed: number, light: string, dark: string, pebbles: number) => {
   const c = document.createElement("canvas");
@@ -72,7 +75,8 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
   const seed = p.seed;
 
   // ---- ground: gravel in the channel, sand on the banks
-  const gravelMat = groundRelief(sandCanvas(512, seed, "#9c7f60", "#4a3524", 900), seed, { repeat: [26, 34], strength: 2.4, cells: 90 });
+  const gravelMat = (p.textured ? rockSurface({ tint: "#b79c7c", repeat: [22, 30], normal: 1.6, rough: 0.98 }) : null)
+    ?? groundRelief(sandCanvas(512, seed, "#9c7f60", "#4a3524", 900), seed, { repeat: [26, 34], strength: 2.4, cells: 90 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 260), gravelMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, 0, 10);
@@ -89,7 +93,8 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
   }
 
   // ---- canyon walls: long rubble faces, warm orange, lit from above
-  const wallMat = rubbleMaterial({ seed: seed + 11, cells: 10, aspect: 2.4, light: "#c4744a", dark: "#7d3f28", mortar: "#4a241a", repeat: [7, 3], size: 512, strength: 3.4 }).material;
+  const wallMat = (p.textured ? rockSurface({ tint: "#c68a5f", repeat: [8, 3], normal: 3.0 }) : null)
+    ?? rubbleMaterial({ seed: seed + 11, cells: 10, aspect: 2.4, light: "#c4744a", dark: "#7d3f28", mortar: "#4a241a", repeat: [7, 3], size: 512, strength: 3.4 }).material;
   for (const sx of [-1, 1]) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(260, 26, 24, 6), wallMat);
     const pos = wall.geometry.getAttribute("position");
@@ -106,8 +111,9 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
   }
 
   // ---- the rock tower he climbs: stacked lumps with a ledge halfway and a flat top
-  const rockMat = rubbleMaterial({ seed: seed + 21, cells: 6, light: "#a9714c", dark: "#5f3a26", mortar: "#3a2018", repeat: [2, 2], size: 512, strength: 2.6 }).material;
-  (rockMat as THREE.MeshStandardMaterial).flatShading = true;
+  const rockMat = (p.textured ? rockSurface({ tint: "#b8834f", repeat: [2, 2], normal: 2.6 }) : null)
+    ?? rubbleMaterial({ seed: seed + 21, cells: 6, light: "#a9714c", dark: "#5f3a26", mortar: "#3a2018", repeat: [2, 2], size: 512, strength: 2.6 }).material;
+  if (!p.textured) (rockMat as THREE.MeshStandardMaterial).flatShading = true;
   const tower = new THREE.Group();
   const lumps: [number, number, number, number][] = [
     // x, y, z, radius

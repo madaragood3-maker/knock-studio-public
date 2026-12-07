@@ -159,3 +159,92 @@ clips.add("scramble", {
     headPitch: [{ f: 0, v: 6 }],
   },
 });
+
+// ---- articulated cycles for the stickman2 rig: knees, ankles, wrists and a chest that counter-rotates.
+// A walk is not a swing of two rods: the knee bends on the recovery leg, the ankle rolls off the toe, the arms
+// counter-swing the legs, the hips roll over the planted foot and the chest turns against the hips.
+clips.add("walkPro", {
+  loop: true, period: 24,
+  tracks: {
+    "L.hipPitch": [{ f: 0, v: 26 }, { f: 6, v: 6, ease: "sine" }, { f: 12, v: -22, ease: "sine" }, { f: 18, v: 4, ease: "sine" }, { f: 24, v: 26, ease: "sine" }],
+    "R.hipPitch": [{ f: 0, v: -22 }, { f: 6, v: 4, ease: "sine" }, { f: 12, v: 26, ease: "sine" }, { f: 18, v: 6, ease: "sine" }, { f: 24, v: -22, ease: "sine" }],
+    "L.kneePitch": [{ f: 0, v: 6 }, { f: 4, v: 2 }, { f: 9, v: 30, ease: "sine" }, { f: 14, v: 52, ease: "sine" }, { f: 19, v: 18, ease: "sine" }, { f: 24, v: 6 }],
+    "R.kneePitch": [{ f: 0, v: 52 }, { f: 5, v: 18, ease: "sine" }, { f: 10, v: 6, ease: "sine" }, { f: 14, v: 2 }, { f: 19, v: 30, ease: "sine" }, { f: 24, v: 52 }],
+    "L.anklePitch": [{ f: 0, v: -10 }, { f: 4, v: 4 }, { f: 10, v: 16, ease: "sine" }, { f: 16, v: 2 }, { f: 24, v: -10 }],
+    "R.anklePitch": [{ f: 0, v: 16 }, { f: 6, v: 2 }, { f: 12, v: -10, ease: "sine" }, { f: 18, v: 4 }, { f: 24, v: 16 }],
+    "L.shoulderPitch": [{ f: 0, v: -20 }, { f: 12, v: 22, ease: "sine" }, { f: 24, v: -20, ease: "sine" }],
+    "R.shoulderPitch": [{ f: 0, v: 22 }, { f: 12, v: -20, ease: "sine" }, { f: 24, v: 22, ease: "sine" }],
+    "L.elbowPitch": [{ f: 0, v: 16 }, { f: 12, v: 30, ease: "sine" }, { f: 24, v: 16, ease: "sine" }],
+    "R.elbowPitch": [{ f: 0, v: 30 }, { f: 12, v: 16, ease: "sine" }, { f: 24, v: 30, ease: "sine" }],
+    "L.hipRoll": [{ f: 0, v: -3 }, { f: 6, v: -5 }, { f: 12, v: -3 }, { f: 18, v: 1 }, { f: 24, v: -3 }],
+    "R.hipRoll": [{ f: 0, v: 3 }, { f: 6, v: -1 }, { f: 12, v: 3 }, { f: 18, v: 5 }, { f: 24, v: 3 }],
+    chestYaw: [{ f: 0, v: 5 }, { f: 12, v: -5, ease: "sine" }, { f: 24, v: 5, ease: "sine" }],
+    torsoPitch: [{ f: 0, v: 4 }],
+    rootY: [{ f: 0, v: 0.02 }, { f: 6, v: 0.1, ease: "sine" }, { f: 12, v: 0.02, ease: "sine" }, { f: 18, v: 0.1, ease: "sine" }, { f: 24, v: 0.02, ease: "sine" }],
+    headPitch: [{ f: 0, v: -2 }],
+  },
+});
+clips.add("runPro", {
+  loop: true, period: 16,
+  tracks: {
+    "L.hipPitch": [{ f: 0, v: 44 }, { f: 4, v: 10, ease: "sine" }, { f: 8, v: -30, ease: "sine" }, { f: 12, v: 6, ease: "sine" }, { f: 16, v: 44, ease: "sine" }],
+    "R.hipPitch": [{ f: 0, v: -30 }, { f: 4, v: 6, ease: "sine" }, { f: 8, v: 44, ease: "sine" }, { f: 12, v: 10, ease: "sine" }, { f: 16, v: -30, ease: "sine" }],
+    "L.kneePitch": [{ f: 0, v: 20 }, { f: 3, v: 12 }, { f: 7, v: 70, ease: "sine" }, { f: 10, v: 95, ease: "sine" }, { f: 13, v: 40, ease: "sine" }, { f: 16, v: 20 }],
+    "R.kneePitch": [{ f: 0, v: 95 }, { f: 3, v: 40, ease: "sine" }, { f: 6, v: 20, ease: "sine" }, { f: 9, v: 12 }, { f: 13, v: 70, ease: "sine" }, { f: 16, v: 95 }],
+    "L.anklePitch": [{ f: 0, v: -14 }, { f: 4, v: 10 }, { f: 9, v: 20 }, { f: 16, v: -14 }],
+    "R.anklePitch": [{ f: 0, v: 20 }, { f: 6, v: -14 }, { f: 10, v: 10 }, { f: 16, v: 20 }],
+    "L.shoulderPitch": [{ f: 0, v: -34 }, { f: 8, v: 46, ease: "sine" }, { f: 16, v: -34, ease: "sine" }],
+    "R.shoulderPitch": [{ f: 0, v: 46 }, { f: 8, v: -34, ease: "sine" }, { f: 16, v: 46, ease: "sine" }],
+    "L.elbowPitch": [{ f: 0, v: 70 }, { f: 8, v: 84, ease: "sine" }, { f: 16, v: 70, ease: "sine" }],
+    "R.elbowPitch": [{ f: 0, v: 84 }, { f: 8, v: 70, ease: "sine" }, { f: 16, v: 84, ease: "sine" }],
+    torsoPitch: [{ f: 0, v: 12 }],
+    chestYaw: [{ f: 0, v: 9 }, { f: 8, v: -9, ease: "sine" }, { f: 16, v: 9, ease: "sine" }],
+    headPitch: [{ f: 0, v: -8 }],
+    rootY: [{ f: 0, v: 0.02 }, { f: 4, v: 0.22, ease: "sine" }, { f: 8, v: 0.02, ease: "sine" }, { f: 12, v: 0.22, ease: "sine" }, { f: 16, v: 0.02, ease: "sine" }],
+  },
+});
+clips.add("idlePro", {
+  loop: true, period: 96,
+  tracks: {
+    chestPitch: [{ f: 0, v: 0 }, { f: 24, v: -1.6, ease: "sine" }, { f: 48, v: 0, ease: "sine" }, { f: 72, v: 1.2, ease: "sine" }, { f: 96, v: 0, ease: "sine" }],
+    torsoRoll: [{ f: 0, v: 0 }, { f: 30, v: 1.1, ease: "sine" }, { f: 60, v: 0, ease: "sine" }, { f: 90, v: -1.1, ease: "sine" }, { f: 96, v: 0 }],
+    rootY: [{ f: 0, v: 0 }, { f: 24, v: 0.035, ease: "sine" }, { f: 48, v: 0, ease: "sine" }, { f: 72, v: 0.03, ease: "sine" }, { f: 96, v: 0, ease: "sine" }],
+    "L.shoulderPitch": [{ f: 0, v: 2 }, { f: 48, v: -2, ease: "sine" }, { f: 96, v: 2, ease: "sine" }],
+    "R.shoulderPitch": [{ f: 0, v: -2 }, { f: 48, v: 2, ease: "sine" }, { f: 96, v: -2, ease: "sine" }],
+    "L.elbowPitch": [{ f: 0, v: 8 }],
+    "R.elbowPitch": [{ f: 0, v: 8 }],
+    headYaw: [{ f: 0, v: 0 }, { f: 30, v: 3, ease: "sine" }, { f: 66, v: -3, ease: "sine" }, { f: 96, v: 0, ease: "sine" }],
+  },
+});
+clips.add("lookAroundPro", {
+  tracks: {
+    headYaw: [{ f: 0, v: 0 }, { f: 10, v: -26, ease: "smooth" }, { f: 24, v: -30 }, { f: 36, v: 22, ease: "smooth" }, { f: 50, v: 26 }, { f: 64, v: 0, ease: "smooth" }],
+    headPitch: [{ f: 0, v: 0 }, { f: 12, v: -4 }, { f: 30, v: 3 }, { f: 46, v: -6 }, { f: 64, v: 0 }],
+    neckYaw: [{ f: 0, v: 0 }, { f: 10, v: -10, ease: "smooth" }, { f: 36, v: 9, ease: "smooth" }, { f: 64, v: 0, ease: "smooth" }],
+    chestYaw: [{ f: 0, v: 0 }, { f: 10, v: -6, ease: "smooth" }, { f: 36, v: 5, ease: "smooth" }, { f: 64, v: 0, ease: "smooth" }],
+  },
+});
+clips.add("talkPro", {
+  loop: true, period: 40,
+  tracks: {
+    "R.shoulderPitch": [{ f: 0, v: 18 }, { f: 10, v: 34, ease: "sine" }, { f: 20, v: 22, ease: "sine" }, { f: 30, v: 30, ease: "sine" }, { f: 40, v: 18, ease: "sine" }],
+    "R.elbowPitch": [{ f: 0, v: 34 }, { f: 10, v: 52, ease: "sine" }, { f: 20, v: 38, ease: "sine" }, { f: 30, v: 48, ease: "sine" }, { f: 40, v: 34, ease: "sine" }],
+    "L.shoulderPitch": [{ f: 0, v: 6 }, { f: 20, v: 14, ease: "sine" }, { f: 40, v: 6, ease: "sine" }],
+    "L.elbowPitch": [{ f: 0, v: 14 }],
+    chestYaw: [{ f: 0, v: 2 }, { f: 20, v: -2, ease: "sine" }, { f: 40, v: 2, ease: "sine" }],
+    headPitch: [{ f: 0, v: 0 }, { f: 14, v: 2, ease: "sine" }, { f: 28, v: -1, ease: "sine" }, { f: 40, v: 0, ease: "sine" }],
+  },
+});
+clips.add("pickUpPro", {
+  tracks: {
+    torsoPitch: [{ f: 0, v: 0 }, { f: 12, v: 46, ease: "smooth" }, { f: 22, v: 50 }, { f: 34, v: 0, ease: "smooth" }],
+    "R.shoulderPitch": [{ f: 0, v: 0 }, { f: 12, v: 62, ease: "smooth" }, { f: 20, v: 58 }, { f: 26, v: 70, ease: "snap" }, { f: 34, v: 10, ease: "smooth" }],
+    "R.elbowPitch": [{ f: 0, v: 10 }, { f: 12, v: 26 }, { f: 22, v: 30 }, { f: 34, v: 12 }],
+    "L.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 18 }, { f: 22, v: 20 }, { f: 34, v: 0 }],
+    "R.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 14 }, { f: 22, v: 16 }, { f: 34, v: 0 }],
+    "L.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 40 }, { f: 22, v: 44 }, { f: 34, v: 4 }],
+    "R.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 36 }, { f: 22, v: 40 }, { f: 34, v: 4 }],
+    rootY: [{ f: 0, v: 0 }, { f: 14, v: -0.42, ease: "smooth" }, { f: 24, v: -0.44 }, { f: 34, v: 0, ease: "smooth" }],
+    headPitch: [{ f: 0, v: 0 }, { f: 12, v: 22 }, { f: 22, v: 18 }, { f: 34, v: 0 }],
+  },
+});

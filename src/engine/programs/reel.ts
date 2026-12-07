@@ -7,6 +7,7 @@ import { shotsFile, type ShotSpec } from "../../schema/shots";
 import { evalClip, clips, type Pose } from "../anim/clips";
 import { Avatar } from "../avatar/build";
 import { Stickman } from "../avatar/stickman";
+import { Stickman2 } from "../avatar/stickman2";
 import { EXPRESSIONS } from "../avatar/faces";
 import { cameraSpeed, evalCamera } from "../camera/eval";
 import { evalStep } from "../core/ease";
@@ -18,7 +19,7 @@ import { vfx } from "../vfx";
 import { hash01 } from "../core/rng";
 import type { Mouth } from "../avatar/faces";
 
-const STRIDE: Record<string, number> = { walk: 4.6, runLeaning: 6.5 }; // studs covered by one loop of the clip
+const STRIDE: Record<string, number> = { walk: 4.6, runLeaning: 6.5, walkPro: 5.2, runPro: 8.4 }; // studs covered by one loop of the clip
 const TALK: Mouth[] = ["bigD", "smallD", "o", "smallD"];                 // mouth shapes cycled while a word is spoken, 3 frames each
 
 const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
@@ -38,7 +39,11 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     if (!def) throw new Error(`shot ${spec.id}: unknown character "${a.character}". Known: ${Object.keys(CAST).join(", ")}`);
     for (const c of a.clips ?? []) clips.get(c.clip); // fail early on unknown clips
     for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
-    const av = def.rig === "stickman" ? new Stickman(def, a.faces?.[0]?.v ?? "neutralTalk") : new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
+    const av = def.rig === "stickman2"
+      ? new Stickman2(def, a.faces?.[0]?.v ?? "neutralTalk")
+      : def.rig === "stickman"
+        ? new Stickman(def, a.faces?.[0]?.v ?? "neutralTalk")
+        : new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
     av.root.position.set(a.pos[0], 0, a.pos[1]);
     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
     scene.add(av.root);

@@ -4,7 +4,8 @@
 // Motion blur: the engine is drawn at N sub-frame times and the 2D canvas keeps their running average, which gives
 // the stepped multi-sample smear measured on the reference. Supersampling: the 2D copy downsamples the GL canvas.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { preloadTextures } from "../engine/tex/pbr";
 import { Engine } from "../engine/Engine";
 import "../engine/programs";
 
@@ -16,7 +17,14 @@ export const CanvasHost: React.FC<{ program: string; props?: Record<string, unkn
   const engine = useRef<Engine | null>(null);
   const [info, setInfo] = useState("");
 
+  const [assets, setAssets] = useState(false);
   useEffect(() => {
+    const h = delayRender("surface textures");
+    preloadTextures(staticFile).then(() => { setAssets(true); continueRender(h); });
+  }, []);
+
+  useEffect(() => {
+    if (!assets) return;
     const c = document.createElement("canvas");
     glCanvas.current = c;
     const e = new Engine(c, width, height, program, props ?? {}, scale);
@@ -26,7 +34,7 @@ export const CanvasHost: React.FC<{ program: string; props?: Record<string, unkn
     if (/swiftshader|llvmpipe|software/i.test(e.info.renderer)) console.error("[engine] SOFTWARE RENDERER in use");
     setInfo(s);
     return () => { e.dispose(); engine.current = null; };
-  }, [width, height, program, scale]);
+  }, [width, height, program, scale, assets]);
 
   useLayoutEffect(() => {
     const e = engine.current, g = out.current?.getContext("2d");
