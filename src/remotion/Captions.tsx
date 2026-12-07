@@ -3,7 +3,7 @@
 //   baseline at y = 680 of 960 as measured by the analysis; 682 here after matching glyph boxes on two reference frames, centred, never wraps, hard switch on the word's first frame, never blank
 //   once speech has started, holds through pauses. All pixel values scale with the frame height.
 // Captions are drawn in the DOM above the 3D canvas, so they are never shaken or motion-blurred.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 export type Caption = { w: string; f: number }; // text as displayed, first frame
@@ -27,6 +27,26 @@ export const useCaptionFont = () => {
   return ready;
 };
 
+
+// Measured once per word and kept: a canvas measure every frame would be wasteful, and a hook here would break
+// the rule against hooks after an early return.
+const measured = new Map<string, number>();
+let measureCtx: CanvasRenderingContext2D | null = null;
+const fitCaptionSize = (text: string, nominal: number, maxW: number) => {
+  const key = `${text}@${Math.round(nominal)}`;
+  let w = measured.get(key);
+  if (w === undefined) {
+    try {
+      measureCtx = measureCtx ?? document.createElement("canvas").getContext("2d");
+      if (!measureCtx) return nominal;
+      measureCtx.font = `800 ${nominal}px ${FONT}`;
+      w = measureCtx.measureText(text).width;
+    } catch { return nominal; }
+    measured.set(key, w);
+  }
+  return w > maxW ? Math.max(nominal * 0.5, nominal * (maxW / w)) : nominal;
+};
+
 export const Captions: React.FC<{ captions: Caption[] }> = ({ captions }) => {
   const frame = useCurrentFrame();
   const { height, width } = useVideoConfig();
@@ -37,15 +57,7 @@ export const Captions: React.FC<{ captions: Caption[] }> = ({ captions }) => {
   const k = height / 960;
   // Per-word size: one Arabic word can be wider than the frame at the nominal size, so the word is
   // measured and shrunk to fit 88% of the width rather than dropping back to phrase chunks.
-  const size = useMemo(() => {
-    const nominal = 58 * k, maxW = width * 0.88;
-    try {
-      const c = document.createElement("canvas").getContext("2d")!;
-      c.font = `800 ${nominal}px ${FONT}`;
-      const wpx = c.measureText(word as string).width;
-      return wpx > maxW ? Math.max(30 * k, nominal * (maxW / wpx)) : nominal;
-    } catch { return nominal; }
-  }, [word, width, k]);
+  const size = fitCaptionSize(word as string, 58 * k, width * 0.88);
   const base: React.CSSProperties = {
     position: "absolute", left: 0, width, textAlign: "center", whiteSpace: "nowrap",
     top: CAPTION_TUNE.baseline * k - ASCENT * size, fontFamily: FONT, fontSize: size, lineHeight: 1.4, fontWeight: 800, direction: "rtl",
