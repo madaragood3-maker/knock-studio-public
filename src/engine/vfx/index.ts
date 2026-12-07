@@ -483,7 +483,25 @@ vfx.add("flood", (p, seed) => {
   const size: [number, number] = p.size ?? [70, 110];
   const rip = rippleNormal(seed + 3);
   rip.repeat.set(Math.max(2, size[0] / 7), Math.max(2, size[1] / 7));
+  // a sky reflection: without one a lit plane reads as painted floor, not water
+  const skyEnv = (() => {
+    const W = 256, H = 128, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d")!;
+    const grd = g.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, p.skyTop ?? "#2a6f9e");
+    grd.addColorStop(0.46, p.skyMid ?? "#f2b878");
+    grd.addColorStop(0.52, p.skyHorizon ?? "#f6cf9c");
+    grd.addColorStop(1, p.skyGround ?? "#3a2a1e");
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    const t = new THREE.CanvasTexture(c);
+    t.mapping = THREE.EquirectangularReflectionMapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
   const mat = new THREE.MeshStandardMaterial({
+    envMap: skyEnv,
+    envMapIntensity: p.envIntensity ?? 0.9,
     color: new THREE.Color(p.deep ?? "#123f47"),
     roughness: p.rough ?? 0.16,
     metalness: p.metal ?? 0.12,
