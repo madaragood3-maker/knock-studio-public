@@ -447,3 +447,88 @@ vfx.add("props", (p) => {
   }
   return { object: g, update: () => {} };
 });
+
+// ---------------------------------------------------------------- flood (lit river water)
+// The lattice shader above reads as a tiled pool. Flood water is a lit surface: dark, near opaque, glossy enough to
+// take the sky and the key light, with ripples as a scrolling normal map and a soft foam band riding the leading edge.
+const rippleNormal = (seed: number, S = 256) => {
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  const img = g.createImageData(S, S);
+  const r = rng(seed);
+  const waves = Array.from({ length: 6 }, () => ({ a: 0.06 + r() * 0.1, kx: (1 + Math.floor(r() * 3)) * 2 * Math.PI, ky: (1 + Math.floor(r() * 3)) * 2 * Math.PI, ph: r() * 6.28 }));
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let dx = 0, dy = 0;
+    for (const w of waves) {
+      const u = (x / S) * w.kx + (y / S) * w.ky + w.ph;
+      dx += Math.cos(u) * w.a;
+      dy += Math.sin(u * 1.13) * w.a;
+    }
+    const len = Math.hypot(dx, dy, 1);
+    const i = (y * S + x) * 4;
+    img.data[i] = ((-dx / len) * 0.5 + 0.5) * 255;
+    img.data[i + 1] = ((-dy / len) * 0.5 + 0.5) * 255;
+    img.data[i + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+};
+
+vfx.add("flood", (p, seed) => {
+  const size: [number, number] = p.size ?? [70, 110];
+  const rip = rippleNormal(seed + 3);
+  rip.repeat.set(Math.max(2, size[0] / 7), Math.max(2, size[1] / 7));
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(p.deep ?? "#123f47"),
+    roughness: p.rough ?? 0.16,
+    metalness: p.metal ?? 0.12,
+    normalMap: rip,
+    normalScale: new THREE.Vector2(p.relief ?? 1.2, p.relief ?? 1.2),
+    transparent: true,
+    opacity: p.opacity ?? 0.96,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(...((p.pos ?? [0, 0, 0]) as [number, number, number]));
+  m.receiveShadow = false;
+
+  // foam: a thin lit band that rides the leading edge of the water
+  const FS = 256, fc = document.createElement("canvas");
+  fc.width = FS; fc.height = 32;
+  const fg = fc.getContext("2d")!;
+  fg.clearRect(0, 0, FS, 32);
+  const fr = rng(seed + 11);
+  for (let i = 0; i < 220; i++) {
+    const x = fr() * FS, y = 4 + fr() * 24, rr = 1 + fr() * 5;
+    fg.fillStyle = `rgba(255,255,255,${0.10 + fr() * 0.4})`;
+    fg.beginPath(); fg.ellipse(x, y, rr * 2.2, rr, 0, 0, Math.PI * 2); fg.fill();
+  }
+  const ft = new THREE.CanvasTexture(fc);
+  ft.wrapS = THREE.RepeatWrapping;
+  ft.repeat.set(6, 1);
+  const foamMat = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: p.foamAmount ?? 0.5, depthWrite: false });
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(size[0], 3.2), foamMat);
+  foam.rotation.x = -Math.PI / 2;
+
+  const group = new THREE.Group();
+  group.add(m, foam);
+  const y0 = p.y0 ?? m.position.y, y1 = p.y1 ?? y0, f0 = p.f0 ?? 0, f1 = p.f1 ?? 0;
+  return {
+    object: group,
+    update: (f) => {
+      const t = f / 30;
+      rip.offset.y = -t * (p.flow ?? 0.09);
+      rip.offset.x = Math.sin(t * 0.4) * 0.03;
+      ft.offset.x = t * 0.05;
+      const y = f1 > f0 ? y0 + (y1 - y0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0))) : y1;
+      m.position.y = y;
+      foam.position.set(m.position.x, y + 0.03, m.position.z + size[1] * 0.5 - 0.8);
+      foamMat.opacity = (p.foamAmount ?? 0.5) * (0.75 + 0.25 * Math.sin(t * 1.7));
+    },
+  };
+});

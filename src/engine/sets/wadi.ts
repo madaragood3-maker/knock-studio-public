@@ -75,7 +75,7 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
   const seed = p.seed;
 
   // ---- ground: gravel in the channel, sand on the banks
-  const gravelMat = (p.textured ? rockSurface({ tint: "#b79c7c", repeat: [22, 30], normal: 1.6, rough: 0.98 }) : null)
+  const gravelMat = (p.textured ? rockSurface({ tint: "#cfae86", repeat: [22, 30], normal: 1.6, rough: 0.98 }) : null)
     ?? groundRelief(sandCanvas(512, seed, "#9c7f60", "#4a3524", 900), seed, { repeat: [26, 34], strength: 2.4, cells: 90 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 260), gravelMat);
   ground.rotation.x = -Math.PI / 2;
@@ -167,7 +167,8 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
 
   // ---- the dam upstream: a wall across the valley with a spillway notch and a beacon on the parapet
   if (p.dam) {
-    const damMat = new THREE.MeshStandardMaterial({ color: "#6d6a63", roughness: 0.9 });
+    const damMat = (p.textured ? rockSurface({ tint: "#9a958c", repeat: [10, 2], normal: 2.2, rough: 0.95 }) : null)
+      ?? new THREE.MeshStandardMaterial({ color: "#6d6a63", roughness: 0.9 });
     const dam = new THREE.Group();
     const wall = new THREE.Mesh(new THREE.BoxGeometry(78, 16, 3), damMat);
     wall.position.y = 4;
