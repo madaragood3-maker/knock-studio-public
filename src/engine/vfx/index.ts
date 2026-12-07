@@ -557,6 +557,7 @@ vfx.add("flood", (p, seed) => {
   });
   const streaks = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), streakMat);
   streaks.rotation.x = -Math.PI / 2;
+  streaks.visible = (p.streak ?? 0.3) > 0.001;
 
   // foam: a thin lit band that rides the leading edge of the water
   const FS = 256, fc = document.createElement("canvas");
