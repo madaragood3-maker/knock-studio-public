@@ -284,7 +284,9 @@ export class Stickman2 {
     for (const s of ["L", "R"] as const) {
       const sx = s === "L" ? 1 : -1;
       this.sclera[s].scale.set(eyes === "dots" ? 0.7 : 1, eyeOpen ? 1.15 * eyeH : 0.12, 0.5);
-      this.pupil[s].visible = eyeOpen && eyes !== "hollow";
+      // a hollow stare keeps a pin-prick pupil: blank ovals read as eyeless, not shocked
+      this.pupil[s].visible = eyeOpen;
+      this.pupil[s].scale.setScalar(eyes === "hollow" ? 0.5 : 1);
       this.pupil[s].position.set(look[0] * 1.6 * sx, -look[1] * 1.6, 0.06);
       // brows: angry tips the inner ends down, worried tips them up, oneArch lifts one side
       const angry = brows === "angry", worried = brows === "worried", oneArch = brows === "oneArch";

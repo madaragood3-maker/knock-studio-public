@@ -450,14 +450,16 @@ vfx.add("props", (p) => {
 
 // ---------------------------------------------------------------- flood (lit river water)
 // The lattice shader above reads as a tiled pool. Flood water is a lit surface: dark, near opaque, glossy enough to
-// take the sky and the key light, with ripples as a scrolling normal map and a soft foam band riding the leading edge.
+// take the sky and the key light. A plane with a normal map alone reads as crumpled foil, because the reflection has
+// no geometry to break on, so the surface is a subdivided sheet displaced by four travelling waves every frame and
+// re-normalled, with fine ripple normals and drifting foam streaks on top.
 const rippleNormal = (seed: number, S = 256) => {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const g = c.getContext("2d")!;
   const img = g.createImageData(S, S);
   const r = rng(seed);
-  const waves = Array.from({ length: 6 }, () => ({ a: 0.06 + r() * 0.1, kx: (1 + Math.floor(r() * 3)) * 2 * Math.PI, ky: (1 + Math.floor(r() * 3)) * 2 * Math.PI, ph: r() * 6.28 }));
+  const waves = Array.from({ length: 9 }, () => ({ a: 0.05 + r() * 0.11, kx: (1 + Math.floor(r() * 4)) * 2 * Math.PI, ky: (1 + Math.floor(r() * 4)) * 2 * Math.PI, ph: r() * 6.28 }));
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     let dx = 0, dy = 0;
     for (const w of waves) {
@@ -479,10 +481,34 @@ const rippleNormal = (seed: number, S = 256) => {
   return t;
 };
 
+/** streaky foam, so the surface carries the current instead of one band at the edge */
+const foamTexture = (seed: number, S = 512) => {
+  const c = document.createElement("canvas");
+  c.width = S; c.height = S;
+  const g = c.getContext("2d")!;
+  g.clearRect(0, 0, S, S);
+  const r = rng(seed);
+  for (let i = 0; i < 320; i++) {
+    const x = r() * S, y = r() * S;
+    const w = 12 + r() * 90, h = 1.5 + r() * 7;
+    g.save();
+    g.translate(x, y);
+    g.rotate((r() - 0.5) * 0.5);
+    g.fillStyle = `rgba(255,255,255,${0.05 + r() * 0.3})`;
+    g.beginPath(); g.ellipse(0, 0, w * 0.5, h * 0.5, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+};
+
 vfx.add("flood", (p, seed) => {
-  const size: [number, number] = p.size ?? [70, 110];
+  const size: [number, number] = p.size ?? [90, 200];
+  const segX = Math.round(p.segX ?? 64), segY = Math.round(p.segY ?? 140);
   const rip = rippleNormal(seed + 3);
-  rip.repeat.set(Math.max(2, size[0] / 7), Math.max(2, size[1] / 7));
+  rip.repeat.set(Math.max(4, size[0] / 2.6), Math.max(4, size[1] / 2.6));
   // a sky reflection: without one a lit plane reads as painted floor, not water
   const skyEnv = (() => {
     const W = 256, H = 128, c = document.createElement("canvas");
@@ -510,10 +536,19 @@ vfx.add("flood", (p, seed) => {
     transparent: true,
     opacity: p.opacity ?? 0.96,
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
+  const geo = new THREE.PlaneGeometry(size[0], size[1], segX, segY);
+  const base = Float32Array.from(geo.getAttribute("position").array as Float32Array);
+  const m = new THREE.Mesh(geo, mat);
   m.rotation.x = -Math.PI / 2;
   m.position.set(...((p.pos ?? [0, 0, 0]) as [number, number, number]));
   m.receiveShadow = false;
+
+  // foam streaks riding the whole surface: the current, not just one band
+  const streakTex = foamTexture(seed + 17);
+  streakTex.repeat.set(Math.max(2, size[0] / 22), Math.max(2, size[1] / 22));
+  const streakMat = new THREE.MeshBasicMaterial({ map: streakTex, transparent: true, opacity: p.streak ?? 0.3, depthWrite: false });
+  const streaks = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), streakMat);
+  streaks.rotation.x = -Math.PI / 2;
 
   // foam: a thin lit band that rides the leading edge of the water
   const FS = 256, fc = document.createElement("canvas");
@@ -534,7 +569,7 @@ vfx.add("flood", (p, seed) => {
   foam.rotation.x = -Math.PI / 2;
 
   const group = new THREE.Group();
-  group.add(m, foam);
+  group.add(m, streaks, foam);
 
   // churn: a brighter broken band riding just behind the foam, so the leading edge has weight
   const churnMat = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.35, depthWrite: false });
@@ -542,7 +577,7 @@ vfx.add("flood", (p, seed) => {
   churn.rotation.x = -Math.PI / 2;
   group.add(churn);
 
-  // spray: droplets thrown off the edge, each on its own arc, all from the frame number
+  // spray: droplets thrown off the surface, each on its own arc, all from the frame number
   const SPRAY = Math.round(p.spray ?? 46);
   const sprayGeo = new THREE.BufferGeometry();
   const sprayPos = new Float32Array(SPRAY * 3);
@@ -568,6 +603,16 @@ vfx.add("flood", (p, seed) => {
     group.add(mesh);
   }
   const y0 = p.y0 ?? m.position.y, y1 = p.y1 ?? y0, f0 = p.f0 ?? 0, f1 = p.f1 ?? 0;
+  const amp = p.waveAmp ?? 1;
+  const posAttr = geo.getAttribute("position") as THREE.BufferAttribute;
+  const arr = posAttr.array as Float32Array;
+  // four travelling waves: two crossing swells and two short chop trains
+  const wave = (x: number, z: number, t: number) =>
+    Math.sin(x * 0.62 + t * 1.5) * 0.085 +
+    Math.sin(z * 0.34 - t * 1.9) * 0.075 +
+    Math.sin(x * 0.28 + z * 0.23 + t * 1.15) * 0.10 +
+    Math.sin(x * 1.05 - z * 0.88 - t * 2.7) * 0.035;
+  const sprayZ = p.sprayZ ?? (m.position.z + size[1] * 0.5 - 6);
   return {
     object: group,
     update: (f) => {
@@ -575,20 +620,29 @@ vfx.add("flood", (p, seed) => {
       rip.offset.y = -t * (p.flow ?? 0.09);
       rip.offset.x = Math.sin(t * 0.4) * 0.03;
       ft.offset.x = t * 0.05;
+      streakTex.offset.y = t * (p.flow ?? 0.09) * 1.6;
+      streakTex.offset.x = Math.sin(t * 0.3) * 0.02;
       const y = f1 > f0 ? y0 + (y1 - y0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0))) : y1;
       m.position.y = y;
+      // displace the sheet, then rebuild its normals so the sky reflection breaks on the chop
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i + 2] = wave(base[i], base[i + 1], t) * amp;
+      }
+      posAttr.needsUpdate = true;
+      geo.computeVertexNormals();
+      streaks.position.set(m.position.x, y + 0.05, m.position.z);
       const edge = m.position.z + size[1] * 0.5 - 0.8;
-      foam.position.set(m.position.x, y + 0.03, edge);
+      foam.position.set(m.position.x, y + 0.08, edge);
       foamMat.opacity = (p.foamAmount ?? 0.5) * (0.75 + 0.25 * Math.sin(t * 1.7));
-      churn.position.set(m.position.x, y + 0.02, edge - 4.2);
+      churn.position.set(m.position.x, y + 0.06, edge - 4.2);
       churnMat.opacity = 0.3 * (0.7 + 0.3 * Math.sin(t * 2.3 + 1.1));
-      // droplets: each one loops on its own arc from the edge, thrown up and falling back
+      // droplets: each one loops on its own arc, thrown up off the surface and falling back
       for (let i = 0; i < SPRAY; i++) {
         const ph = (t * (0.9 + (i % 7) * 0.11) + i * 0.137) % 1;
         const u = i / Math.max(1, SPRAY - 1);
-        const x = m.position.x + (u - 0.5) * size[0] * 0.92 + Math.sin(i * 3.1) * 0.6;
-        const z = edge - ph * (2.2 + (i % 5) * 0.5);
-        const rise = Math.sin(ph * Math.PI) * (0.7 + (i % 4) * 0.35);
+        const x = m.position.x + (u - 0.5) * size[0] * 0.6 + Math.sin(i * 3.1) * 0.6;
+        const z = sprayZ - (i % 9) * 2.1 - ph * 1.6;
+        const rise = Math.sin(ph * Math.PI) * (0.7 + (i % 4) * 0.45);
         sprayPos[i * 3] = x;
         sprayPos[i * 3 + 1] = y + rise;
         sprayPos[i * 3 + 2] = z;
@@ -599,11 +653,11 @@ vfx.add("flood", (p, seed) => {
       deb.forEach((d, i) => {
         const sp = 0.5 + (i % 4) * 0.14;
         d.position.set(
-          m.position.x + (hash01(i, 3) - 0.5) * size[0] * 0.8,
-          y + 0.12 + Math.sin(t * 1.3 + i) * 0.06,
-          m.position.z + ((hash01(i, 7) * size[1] - size[1] * 0.5) + t * sp * 1.6) % size[1] - size[1] * 0.5,
+          m.position.x + (hash01(i, 3) - 0.5) * size[0] * 0.55,
+          y + 0.16 + Math.sin(t * 1.3 + i) * 0.07,
+          sprayZ - 6 - (hash01(i, 7) * 34 + t * sp * 1.6) % 34,
         );
-        d.rotation.set(Math.sin(t * 0.9 + i) * 0.12, t * 0.3 + i, Math.cos(t * 0.7 + i) * 0.1);
+        d.rotation.set(Math.sin(t * 0.9 + i) * 0.14, t * 0.3 + i, Math.cos(t * 0.7 + i) * 0.12);
       });
     },
   };

@@ -70,6 +70,38 @@ export const normalFromAlbedo = (key: string, strength = 2.4): THREE.Texture | n
   return t;
 };
 
+
+// The photographed set is a mossy rock: its albedo averages a dark olive (79,78,27), so tinting it can never give a
+// desert palette, it only makes olive darker. This lifts the albedo to a bright grey that keeps every bit of the
+// surface detail, and lets the material's own colour do the tinting.
+const neutrals = new Map<string, THREE.Texture>();
+const neutralAlbedo = (key: string): THREE.Texture | null => {
+  const hit = neutrals.get(key);
+  if (hit) return hit;
+  const src = loaded.get(key);
+  if (!src || typeof document === "undefined") return null;
+  const img = src.image as CanvasImageSource & { width?: number; height?: number };
+  const W = Math.min(512, img.width || 512), H = Math.min(512, img.height || 512);
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d")!;
+  g.drawImage(img, 0, 0, W, H);
+  const data = g.getImageData(0, 0, W, H);
+  for (let i = 0; i < W * H; i++) {
+    const o = i * 4;
+    const L = (data.data[o] * 0.299 + data.data[o + 1] * 0.587 + data.data[o + 2] * 0.114) / 255;
+    const v = Math.max(0, Math.min(1, 0.10 + L * 1.95)) * 255;
+    data.data[o] = data.data[o + 1] = data.data[o + 2] = v;
+  }
+  g.putImageData(data, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  neutrals.set(key, t);
+  return t;
+};
+
 const tiled = (t: THREE.Texture | undefined, rx: number, ry: number) => {
   if (!t) return null;
   const c = t.clone();
@@ -82,7 +114,7 @@ const tiled = (t: THREE.Texture | undefined, rx: number, ry: number) => {
 /** a rock or ground material wearing the photographed set, tinted to the set's palette */
 export const rockSurface = (opts: { tint?: string; repeat?: [number, number]; rough?: number; normal?: number } = {}) => {
   const [rx, ry] = opts.repeat ?? [4, 4];
-  const map = tiled(tex("rockDiff"), rx, ry);
+  const map = tiled(neutralAlbedo("rockDiff") ?? tex("rockDiff"), rx, ry);
   const roughnessMap = tiled(tex("rockRough"), rx, ry);
   const normalMap = normalFromAlbedo("rockDiff", opts.normal ?? 2.2);
   const n = normalMap ? tiled(normalMap, rx, ry) : null;

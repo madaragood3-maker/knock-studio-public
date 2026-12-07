@@ -79,7 +79,18 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
   // ---- ground: gravel in the channel, sand on the banks
   const gravelMat = (p.textured ? rockSurface({ tint: "#cfae86", repeat: [22, 30], normal: 1.6, rough: 0.98 }) : null)
     ?? groundRelief(sandCanvas(512, seed, "#9c7f60", "#4a3524", 900), seed, { repeat: [26, 34], strength: 2.4, cells: 90 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 260), gravelMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 260, 60, 80), gravelMat);
+  {
+    // a shallow channel: flat under the path, rising into the banks, so the bed is not a table top
+    const pos = ground.geometry.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      const out = Math.min(1, Math.max(0, (Math.abs(x) - 7) / 14));
+      const h = (0.55 * out * out + 0.18 * out) * (0.7 + 0.6 * hash01(Math.round(x * 3) + Math.round(y * 3) * 97, seed + 61));
+      pos.setZ(i, h);
+    }
+    ground.geometry.computeVertexNormals();
+  }
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, 0, 10);
   ground.receiveShadow = true;
@@ -138,11 +149,14 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
 
   // ---- the fallen trunk lying across the way, within reach of the ledge
   const trunkMat = new THREE.MeshStandardMaterial({ color: "#4a3626", roughness: 0.95 });
+  const trunkGroup = new THREE.Group();
+  trunkGroup.position.set(0, -5.15, 0);
+  scene.add(trunkGroup);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 9, 10), trunkMat);
   trunk.rotation.set(0.1, 0.35, Math.PI / 2 - 0.16);
   trunk.position.set(3.4, 5.6, 9.6);
   trunk.castShadow = true;
-  scene.add(trunk);
+  trunkGroup.add(trunk);
   // thorns: short dark spikes along the trunk
   const thornMat = new THREE.MeshStandardMaterial({ color: "#2b2119", roughness: 0.9 });
   for (let i = 0; i < 26; i++) {
@@ -150,7 +164,7 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
     const thorn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.42, 5), thornMat);
     thorn.position.set(3.4 + (t - 0.5) * 8.4, 5.6 + Math.sin(t * 9) * 0.25 + 0.32, 9.6 + (t - 0.5) * 2.4);
     thorn.rotation.set(hash01(i, seed) * 1.2 - 0.6, 0, hash01(i + 5, seed) * 2 - 1);
-    scene.add(thorn);
+    trunkGroup.add(thorn);
   }
   // a few dead branches off the trunk
   for (let i = 0; i < 4; i++) {
@@ -158,7 +172,7 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
     b.position.set(3.4 + (i - 1.5) * 1.9, 6.3, 9.6);
     b.rotation.set(0.4, 0, 0.7 - i * 0.35);
     b.castShadow = true;
-    scene.add(b);
+    trunkGroup.add(b);
   }
 
   // ---- the dry bank on the far side: a raised sand shelf he ends on
