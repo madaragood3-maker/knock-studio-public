@@ -508,7 +508,8 @@ vfx.add("flood", (p, seed) => {
   const size: [number, number] = p.size ?? [90, 200];
   const segX = Math.round(p.segX ?? 64), segY = Math.round(p.segY ?? 140);
   const rip = rippleNormal(seed + 3);
-  rip.repeat.set(Math.max(4, size[0] / 2.6), Math.max(4, size[1] / 2.6));
+  rip.repeat.set(Math.max(4, size[0] / 1.7), Math.max(4, size[1] / 1.7));
+  rip.anisotropy = 8;
   // a sky reflection: without one a lit plane reads as painted floor, not water
   const skyEnv = (() => {
     const W = 256, H = 128, c = document.createElement("canvas");
@@ -533,8 +534,10 @@ vfx.add("flood", (p, seed) => {
     metalness: p.metal ?? 0.12,
     normalMap: rip,
     normalScale: new THREE.Vector2(p.relief ?? 1.2, p.relief ?? 1.2),
-    transparent: true,
+    // flood water is muddy and opaque: a see-through sheet shows the body under it as hard ghost shapes
+    transparent: (p.opacity ?? 0.96) < 0.99,
     opacity: p.opacity ?? 0.96,
+    depthWrite: true,
   });
   const geo = new THREE.PlaneGeometry(size[0], size[1], segX, segY);
   const base = Float32Array.from(geo.getAttribute("position").array as Float32Array);
@@ -546,6 +549,7 @@ vfx.add("flood", (p, seed) => {
   // foam streaks riding the whole surface: the current, not just one band
   const streakTex = foamTexture(seed + 17);
   streakTex.repeat.set(Math.max(2, size[0] / 22), Math.max(2, size[1] / 22));
+  streakTex.anisotropy = 8;
   const streakMat = new THREE.MeshBasicMaterial({
     map: streakTex, transparent: true, opacity: p.streak ?? 0.3, depthWrite: false,
     // the streaks sit a hair above the water; without the offset the two planes fight and read as big triangles
