@@ -58,7 +58,7 @@ vfx.add("embers", (p, seed) => {
     uniforms: {
       uT: { value: 0 }, uBox: { value: new THREE.Vector3(...box) }, uCentre: { value: new THREE.Vector3(...centre) },
       uRise: { value: p.rise ?? 2.6 }, uWind: { value: new THREE.Vector2(...(p.wind ?? [1.2, 0.3])) },
-      uSize: { value: p.size ?? 0.34 }, uPx: { value: 1920 }, uHot: { value: hdr(p.hot ?? "#fff3b4", p.gain ?? 2.2) }, uCool: { value: hdr(p.cool ?? "#f08a2c", p.gain ?? 2.2) },
+      uSize: { value: p.size ?? 0.34 }, uPx: { value: p.px ?? 1920 }, uHot: { value: hdr(p.hot ?? "#fff3b4", p.gain ?? 2.2) }, uCool: { value: hdr(p.cool ?? "#f08a2c", p.gain ?? 2.2) },
     },
     vertexShader: /* glsl */ `
       attribute vec4 aRnd; uniform float uT, uRise, uSize, uPx; uniform vec3 uBox, uCentre; uniform vec2 uWind;
@@ -73,7 +73,7 @@ vfx.add("embers", (p, seed) => {
         gl_Position = projectionMatrix * mv;
         float d = max(0.5, -mv.z);
         vNear = smoothstep(12.0, 3.0, d);
-        gl_PointSize = min(220.0, uPx * 0.5 * uSize * (0.5 + aRnd.w) * (1.0 + vNear * 1.5) * projectionMatrix[1][1] / d);
+        gl_PointSize = min(220.0 * uPx / 1920.0, uPx * 0.5 * uSize * (0.5 + aRnd.w) * (1.0 + vNear * 1.5) * projectionMatrix[1][1] / d);
         vK = (0.55 + 0.45 * aRnd.y) * (0.8 + 0.2 * sin(uT * 9.0 + aRnd.x * 40.0)) * smoothstep(0.0, 0.08, q.y) * smoothstep(1.0, 0.85, q.y);
       }`,
     fragmentShader: /* glsl */ `
@@ -363,7 +363,15 @@ vfx.add("water", (p) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
   m.rotation.x = -Math.PI / 2;
   m.position.set(...((p.pos ?? [0, 0, 0]) as [number, number, number]));
-  return { object: m, update: (f) => { mat.uniforms.uT.value = f / 30; } };
+  // the flood rises: y0 at local frame f0 up to y1 at f1. Without them the level is fixed at pos[1].
+  const y0 = p.y0 ?? m.position.y, y1 = p.y1 ?? y0, f0 = p.f0 ?? 0, f1 = p.f1 ?? 0;
+  return {
+    object: m,
+    update: (f) => {
+      mat.uniforms.uT.value = f / 30;
+      if (y1 !== y0) m.position.y = f1 > f0 ? y0 + (y1 - y0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0))) : y1;
+    },
+  };
 });
 
 // ---------------------------------------------------------------- cloud (a personal rain cloud)

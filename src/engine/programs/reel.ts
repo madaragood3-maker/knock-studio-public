@@ -6,6 +6,7 @@ import { castFile } from "../../schema/cast";
 import { shotsFile, type ShotSpec } from "../../schema/shots";
 import { evalClip, clips, type Pose } from "../anim/clips";
 import { Avatar } from "../avatar/build";
+import { Stickman } from "../avatar/stickman";
 import { EXPRESSIONS } from "../avatar/faces";
 import { cameraSpeed, evalCamera } from "../camera/eval";
 import { evalStep } from "../core/ease";
@@ -37,7 +38,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     if (!def) throw new Error(`shot ${spec.id}: unknown character "${a.character}". Known: ${Object.keys(CAST).join(", ")}`);
     for (const c of a.clips ?? []) clips.get(c.clip); // fail early on unknown clips
     for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
-    const av = new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
+    const av = def.rig === "stickman" ? new Stickman(def, a.faces?.[0]?.v ?? "neutralTalk") : new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
     av.root.position.set(a.pos[0], 0, a.pos[1]);
     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
     scene.add(av.root);
@@ -77,7 +78,8 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
   });
   const seed = index * 7919 + 13;
   const fx = (spec.vfx ?? []).map((v, k) => {
-    const built = vfx.get(v.type)(v as Record<string, any>, seed + k * 101);
+    // px carries the output height so size-in-pixels effects (fire, smoke, spray) scale with the resolution
+    const built = vfx.get(v.type)({ px: e.height, ...(v as Record<string, any>) }, seed + k * 101);
     scene.add(built.object);
     const q = v as Record<string, any>;   // "follow": index of the actor this effect travels with, "lag": frames it trails behind
     return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0 };

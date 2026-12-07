@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected a #rrggbb colour");
-export const HAIR_STYLES = ["sidePart", "bob", "long", "ponytail", "tufts", "bun", "curly", "spikyTop", "bald", "beanie", "rainHat"] as const;
+export const HAIR_STYLES = ["sidePart", "bob", "long", "ponytail", "tufts", "bun", "curly", "spikyTop", "bald", "beanie", "rainHat", "wavy"] as const;
 
 const torso = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("plain"), color: hex }).strict(),
@@ -14,6 +14,8 @@ const torso = z.discriminatedUnion("kind", [
 
 export const characterDef = z.object({
   skin: hex,
+  /** which body the character is built with: the blocky avatar (default) or the stickman rig */
+  rig: z.enum(["blocky", "stickman"]).optional(),
   hair: z.object({ style: z.enum(HAIR_STYLES), color: hex }).strict(),
   outfit: z.object({
     torso,

@@ -1,7 +1,7 @@
 // Hair and hats: separate faceted low-poly meshes sitting on the head (head: radius 0.6, height 1.2, origin at the chin).
 import * as THREE from "three";
 
-export type HairStyle = "sidePart" | "bob" | "long" | "ponytail" | "tufts" | "bun" | "curly" | "spikyTop" | "bald" | "beanie" | "rainHat";
+export type HairStyle = "sidePart" | "bob" | "long" | "ponytail" | "tufts" | "bun" | "curly" | "spikyTop" | "bald" | "beanie" | "rainHat" | "wavy";
 
 const cap = (r: number, h: number, seg = 9) => {
   // faceted dome covering the top of the head
@@ -72,6 +72,19 @@ export const buildHair = (style: HairStyle, color: string) => {
       add(grp, cap(R + 0.04, 0.6, 20), mat, [0, 0.8, 0]);
       add(grp, new THREE.CylinderGeometry(R + 0.42, R + 0.5, 0.09, 24), mat, [0, 0.82, -0.06], [-0.12, 0, 0]);
       break;
+    case "wavy": { // soft wavy hair: a low cap, a lobed fringe and two waves falling past the ears
+      const smooth = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+      add(grp, new THREE.SphereGeometry(0.72, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), smooth, [0, 0.84, -0.03], [-0.16, 0, 0], [1.02, 0.92, 1.05]);
+      for (let i = 0; i < 5; i++) {
+        const x = (i - 2) * 0.27;
+        add(grp, new THREE.SphereGeometry(0.23, 12, 9), smooth, [x, 0.79 - Math.abs(i - 2) * 0.025, 0.5 - Math.abs(x) * 0.22], [0, 0, 0], [1.05, 0.85, 0.72]);
+      }
+      for (const sx of [-1, 1]) {
+        add(grp, new THREE.SphereGeometry(0.27, 12, 9), smooth, [sx * 0.6, 0.42, -0.05], [0, 0, sx * 0.22], [0.72, 1.5, 0.85]);
+        add(grp, new THREE.SphereGeometry(0.24, 12, 9), smooth, [sx * 0.66, 0.12, -0.12], [0, 0, sx * 0.3], [0.62, 1.1, 0.7]);
+      }
+      break;
+    }
     case "beanie": // H11
       mat.flatShading = false;
       add(grp, cap(R + 0.03, 0.62, 20), mat, [0, 0.78, 0]);
