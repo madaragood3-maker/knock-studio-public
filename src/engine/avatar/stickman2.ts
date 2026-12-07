@@ -190,8 +190,8 @@ export class Stickman2 {
       band.position.y = rimY;
       this.head.add(band);
       const brim = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 0.55, 28, 12), hatMat));
-      brim.scale.set(1.08, 0.085, 1.3);
-      brim.position.set(0, rimY + 0.02, HEAD_R * 0.92);
+      brim.scale.set(0.8, 0.09, 1.28);
+      brim.position.set(0, rimY + 0.02, HEAD_R * 0.98);
       brim.rotation.x = -0.1;
       this.head.add(brim);
     }
