@@ -1,0 +1,70 @@
+name: Still
+
+# Renders one frame of a project so a look can be checked without a full render.
+# Same content pull as render.yml: the story, cast and audio live in the private repo.
+on:
+  workflow_dispatch:
+    inputs:
+      frame:
+        description: "Frame to render (0 = first frame of the video)"
+        default: "0"
+      project:
+        description: "Project directory in the content repo (empty = built-in sample)"
+        default: ""
+      samples:
+        description: "Motion-blur sub-frame samples (2 = fast default, 8 = original)"
+        default: "2"
+      supersample:
+        description: "Engine supersampling factor (1 = fast default, 2 = original)"
+        default: "1"
+
+jobs:
+  still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pull content (private repo)
+        if: inputs.project != ''
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          chmod 600 "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:madaragood3-maker/knock-studio.git" "$RUNNER_TEMP/content"
+          NAME="$(basename "${{ inputs.project }}")"
+          rm -rf projects && mkdir -p projects public
+          cp -a "$RUNNER_TEMP/content/${{ inputs.project }}" "projects/$NAME"
+          cp -a "$RUNNER_TEMP/content/public/." public/
+          SAMPLES="${{ inputs.samples }}"
+          if [ -n "$SAMPLES" ] && [ "$SAMPLES" != "8" ]; then
+            perl -pi -e "s/^const SAMPLES = 8;/const SAMPLES = $SAMPLES;/" src/engine/programs/reel.ts
+          fi
+          jq --argjson v "${{ inputs.supersample }}" '.scale = $v' "projects/$NAME/final.json" > "$RUNNER_TEMP/p.json"
+          mv "$RUNNER_TEMP/p.json" "projects/$NAME/final.json"
+          echo "still frame ${{ inputs.frame }} of $NAME"
+      - name: Render still
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [ -n "${{ inputs.project }}" ]; then
+            NAME="$(basename "${{ inputs.project }}")"
+            npx remotion still src/index.ts Final out/still.png --props="projects/$NAME/final.json" --gl=swangle --frame=${{ inputs.frame }}
+          else
+            npx remotion still src/index.ts Final out/still.png --gl=swangle --frame=${{ inputs.frame }}
+          fi
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: still
+          path: out/still.png
