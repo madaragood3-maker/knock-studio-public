@@ -506,7 +506,7 @@ const foamTexture = (seed: number, S = 512) => {
 
 vfx.add("flood", (p, seed) => {
   const size: [number, number] = p.size ?? [90, 200];
-  const segX = Math.round(p.segX ?? 64), segY = Math.round(p.segY ?? 140);
+  const segX = Math.round(p.segX ?? 120), segY = Math.round(p.segY ?? 200);
   const rip = rippleNormal(seed + 3);
   rip.repeat.set(Math.max(4, size[0] / 1.7), Math.max(4, size[1] / 1.7));
   rip.anisotropy = 8;
@@ -619,7 +619,9 @@ vfx.add("flood", (p, seed) => {
     Math.sin(x * 0.62 + t * 1.5) * 0.085 +
     Math.sin(z * 0.34 - t * 1.9) * 0.075 +
     Math.sin(x * 0.28 + z * 0.23 + t * 1.15) * 0.10 +
-    Math.sin(x * 1.05 - z * 0.88 - t * 2.7) * 0.035;
+    Math.sin(x * 1.05 - z * 0.88 - t * 2.7) * 0.045 +
+    Math.sin(x * 1.9 + z * 1.3 + t * 3.4) * 0.028 +
+    Math.sin(x * 2.8 - z * 2.1 - t * 4.2) * 0.016;
   const sprayZ = p.sprayZ ?? (m.position.z + size[1] * 0.5 - 6);
   return {
     object: group,

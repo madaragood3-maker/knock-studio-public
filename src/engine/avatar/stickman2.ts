@@ -53,7 +53,7 @@ const DEFAULT_COLORS: Stick2Colors = {
   eye: "#fdfdff",
   pupil: "#0b0e14",
   mouth: "#5b332b",
-  skin: "#e3c49b",     // the reference's pale head, not the coat colour: a dark ball cannot carry a face
+  skin: "#cfa87e",     // the reference's pale head, not the coat colour: a dark ball cannot carry a face
 };
 
 export class Stickman2 {
@@ -179,12 +179,12 @@ export class Stickman2 {
     if (def.hair?.style) {
       const hatMat = mat(def.hair.color ?? "#2b2f3a", 0.72);
       const theta = Math.PI * 0.34;
-      const crownR = HEAD_R * 1.09;
+      const crownR = HEAD_R * 1.06;
       const crown = shadow(new THREE.Mesh(new THREE.SphereGeometry(crownR, 40, 22, 0, Math.PI * 2, 0, theta), hatMat));
-      crown.scale.set(1.0, 0.86, 1.02);
+      crown.position.y = HEAD_R * 0.05;
       crown.rotation.x = -0.08;
       this.head.add(crown);
-      const rimY = crownR * 0.86 * Math.cos(theta);
+      const rimY = crownR * Math.cos(theta) + HEAD_R * 0.05;
       const band = shadow(new THREE.Mesh(new THREE.TorusGeometry(crownR * Math.sin(theta) * 1.0, 0.055, 8, 40), hatMat));
       band.rotation.x = Math.PI / 2;
       band.position.y = rimY;
