@@ -532,7 +532,7 @@ vfx.add("flood", (p, seed) => {
     color: new THREE.Color(p.deep ?? "#123f47"),
     roughness: p.rough ?? 0.16,
     metalness: p.metal ?? 0.12,
-    normalMap: rip,
+    normalMap: (p.relief ?? 1.2) > 0 ? rip : null,
     normalScale: new THREE.Vector2(p.relief ?? 1.2, p.relief ?? 1.2),
     // flood water is muddy and opaque: a see-through sheet shows the body under it as hard ghost shapes
     transparent: (p.opacity ?? 0.96) < 0.99,
