@@ -261,3 +261,15 @@ clips.add("holdStoneUp", {
     "R.grip": [{ f: 0, v: 1 }],
   },
 });
+
+// braced for the water: both arms up in front of the face, chin tucked, holding the stone out of the way
+clips.add("guardUp", {
+  tracks: {
+    "R.shoulderPitch": [{ f: 0, v: 104 }, { f: 16, v: 112, ease: "sine" }, { f: 34, v: 100, ease: "sine" }],
+    "R.elbowPitch": [{ f: 0, v: 78 }, { f: 16, v: 86, ease: "sine" }, { f: 34, v: 74, ease: "sine" }],
+    "L.shoulderPitch": [{ f: 0, v: 96 }, { f: 16, v: 104, ease: "sine" }, { f: 34, v: 92, ease: "sine" }],
+    "L.elbowPitch": [{ f: 0, v: 64 }, { f: 16, v: 72, ease: "sine" }, { f: 34, v: 60, ease: "sine" }],
+    torsoPitch: [{ f: 0, v: -8 }, { f: 20, v: -4, ease: "sine" }],
+    headPitch: [{ f: 0, v: 10 }, { f: 20, v: 6, ease: "sine" }],
+  },
+});
