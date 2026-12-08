@@ -688,7 +688,7 @@ vfx.add("flood", (p, seed) => {
           h = y * face * face * (3 - 2 * face);
           h += y * lip * Math.exp(-Math.pow((d - faceLen * 0.75) / (faceLen * 0.7), 2));   // a lifted lip just behind the face
           // the falling face is not a sheet of glass: a travelling swell crosses it, so the crest breaks unevenly
-          h += y * 0.08 * Math.sin(base[i] * 1.35 + t * 5.2) * Math.sin(Math.PI * face) * Math.sin(base[i + 1] * 0.9 + t * 3.1);
+          h += y * 0.22 * Math.sin(base[i] * 1.35 + t * 5.2) * Math.sin(Math.PI * face) * Math.sin(base[i + 1] * 0.9 + t * 3.1);
           k = Math.min(1, h / Math.max(0.001, y));
         }
         arr[i + 2] = wave(base[i], base[i + 1], t) * amp * k + (h - y);
