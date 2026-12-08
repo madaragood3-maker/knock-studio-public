@@ -506,7 +506,7 @@ const foamTexture = (seed: number, S = 512) => {
 
 vfx.add("flood", (p, seed) => {
   const size: [number, number] = p.size ?? [90, 200];
-  const segX = Math.round(p.segX ?? 120), segY = Math.round(p.segY ?? 200);
+  const segX = Math.round(p.segX ?? 160), segY = Math.round(p.segY ?? 300);
   const rip = rippleNormal(seed + 3);
   rip.repeat.set(Math.max(4, size[0] / 1.7), Math.max(4, size[1] / 1.7));
   rip.anisotropy = 8;
