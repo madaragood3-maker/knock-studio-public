@@ -262,14 +262,14 @@ clips.add("holdStoneUp", {
   },
 });
 
-// braced for the water: both arms up in front of the face, chin tucked, holding the stone out of the way
-clips.add("guardUp", {
+// braced for the water: the body recoils and the head comes back, but the arms stay out front holding the stone.
+// (arms raised in front of the face put the hands inside a head this size, so the reaction is in the torso.)
+clips.add("braceBack", {
   tracks: {
-    "R.shoulderPitch": [{ f: 0, v: 104 }, { f: 16, v: 112, ease: "sine" }, { f: 34, v: 100, ease: "sine" }],
-    "R.elbowPitch": [{ f: 0, v: 78 }, { f: 16, v: 86, ease: "sine" }, { f: 34, v: 74, ease: "sine" }],
-    "L.shoulderPitch": [{ f: 0, v: 96 }, { f: 16, v: 104, ease: "sine" }, { f: 34, v: 92, ease: "sine" }],
-    "L.elbowPitch": [{ f: 0, v: 64 }, { f: 16, v: 72, ease: "sine" }, { f: 34, v: 60, ease: "sine" }],
-    torsoPitch: [{ f: 0, v: -8 }, { f: 20, v: -4, ease: "sine" }],
-    headPitch: [{ f: 0, v: 10 }, { f: 20, v: 6, ease: "sine" }],
+    torsoPitch: [{ f: 0, v: -11 }, { f: 12, v: -7, ease: "sine" }, { f: 30, v: -9, ease: "sine" }],
+    headPitch: [{ f: 0, v: 13 }, { f: 12, v: 8, ease: "sine" }, { f: 30, v: 10, ease: "sine" }],
+    "L.shoulderRoll": [{ f: 0, v: 26 }, { f: 12, v: 20, ease: "sine" }],
+    "L.shoulderPitch": [{ f: 0, v: 34 }, { f: 12, v: 28, ease: "sine" }],
+    "L.elbowPitch": [{ f: 0, v: 54 }, { f: 12, v: 46, ease: "sine" }],
   },
 });

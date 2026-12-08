@@ -51,7 +51,7 @@ const clothNormal = (() => {
     g.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(3, 3);
+    t.repeat.set(8, 8);
     t.colorSpace = THREE.NoColorSpace;
     cached = t;
     return t;
@@ -117,7 +117,7 @@ export class Stickman2 {
     };
     const bodyMat = mat(this.colors.body, 0.62);
     bodyMat.normalMap = clothNormal();
-    bodyMat.normalScale = new THREE.Vector2(0.32, 0.32);
+    bodyMat.normalScale = new THREE.Vector2(0.15, 0.15);
     const accentMat = mat(this.colors.accent, 0.42, 0.05);
     const shoeMat = mat(this.colors.shoe, 0.44, 0.04);
     const skinMat = mat(this.colors.skin, 0.86);
