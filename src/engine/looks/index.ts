@@ -11,6 +11,8 @@ export type LookPreset = {
     hemi: { sky: string; ground: string; intensity: number };
     /** direction the key light comes FROM */
     key: { color: string; intensity: number; from: [number, number, number]; shadow?: boolean };
+    /** optional back light that picks out edges; direction it comes FROM */
+    rim?: { color: string; intensity: number; from: [number, number, number] };
   };
   post: PostParams;
 };
@@ -56,6 +58,12 @@ export const applyLook = (scene: THREE.Scene, look: LookPreset, focus = new THRE
     key.shadow.radius = 4;
   }
   scene.add(key, key.target);
+  if (l.rim) {
+    const rim = new THREE.DirectionalLight(l.rim.color, l.rim.intensity);
+    rim.position.copy(focus).addScaledVector(new THREE.Vector3(...l.rim.from).normalize(), shadowExtent * 3);
+    rim.target.position.copy(focus);
+    scene.add(rim, rim.target);
+  }
   return key;
 };
 
@@ -78,4 +86,4 @@ export const contactShadow = (size = 3.2, opacity = 0.75) => {
 };
 
 // Wadi gold: the reference video's palette - a hot low sun, a deep sky, warm dust in the air and a saturated grade.
-looks.add("WADI_GOLD", {"sky": {"top": "#2a6f9e", "horizon": "#f2b878", "gradientHeight": 0.46, "haze": "#f6cf9c", "hazeHeight": 0.05, "cloudLight": "#fff2de", "cloudDark": "#c79c74", "cloudCover": 0.28, "cloudScale": 1.15, "cloudSeed": 5}, "fog": {"color": "#e9c9a1", "density": 0.0018}, "lights": {"hemi": {"sky": "#ffd7a4", "ground": "#a8794f", "intensity": 1.9}, "key": {"color": "#ffd9a6", "intensity": 5.4, "from": [-0.58, 0.6, 0.56], "shadow": true}}, "post": {"toneMapping": "none", "exposure": 1.03, "bloom": {"strength": 0.22, "radius": 0.7, "threshold": 0.9}, "ao": {"radius": 1.2, "intensity": 0.9}, "grade": {"saturation": 1.2, "contrast": 1.12, "lift": [0.012, 0.006, 0], "gain": [1.05, 1, 0.95], "gamma": 1, "vignette": 0.18}}});
+looks.add("WADI_GOLD", {"sky": {"top": "#2a6f9e", "horizon": "#f2b878", "gradientHeight": 0.46, "haze": "#f6cf9c", "hazeHeight": 0.05, "cloudLight": "#fff2de", "cloudDark": "#c79c74", "cloudCover": 0.28, "cloudScale": 1.15, "cloudSeed": 5}, "fog": {"color": "#e9c9a1", "density": 0.0018}, "lights": {"hemi": {"sky": "#ffd7a4", "ground": "#a8794f", "intensity": 1.9}, "key": {"color": "#ffd9a6", "intensity": 5.4, "from": [-0.58, 0.6, 0.56], "shadow": true}, "rim": {"color": "#ffe2bc", "intensity": 1.9, "from": [0.55, 0.42, -0.72]}}, "post": {"toneMapping": "none", "exposure": 1.03, "bloom": {"strength": 0.22, "radius": 0.7, "threshold": 0.9}, "ao": {"radius": 1.2, "intensity": 0.9}, "grade": {"saturation": 1.2, "contrast": 1.12, "lift": [0.012, 0.006, 0], "gain": [1.05, 1, 0.95], "gamma": 1, "vignette": 0.18}}});
