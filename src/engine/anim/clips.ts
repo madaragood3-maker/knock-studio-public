@@ -238,15 +238,16 @@ clips.add("talkPro", {
 clips.add("pickUpPro", {
   tracks: {
     // a squat, not a bow: with a head this big a deep bow turns into a brown dome on camera
-    torsoPitch: [{ f: 0, v: 0 }, { f: 12, v: 26, ease: "smooth" }, { f: 22, v: 30 }, { f: 34, v: 0, ease: "smooth" }],
-    "R.shoulderPitch": [{ f: 0, v: 0 }, { f: 12, v: 44, ease: "smooth" }, { f: 20, v: 42 }, { f: 26, v: 52, ease: "snap" }, { f: 34, v: 54, ease: "smooth" }],
-    "R.elbowPitch": [{ f: 0, v: 10 }, { f: 12, v: 14 }, { f: 22, v: 16 }, { f: 26, v: 20, ease: "snap" }, { f: 34, v: 48 }],
-    "L.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 30, ease: "smooth" }, { f: 22, v: 34 }, { f: 34, v: 0, ease: "smooth" }],
-    "R.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 26, ease: "smooth" }, { f: 22, v: 30 }, { f: 34, v: 0, ease: "smooth" }],
-    "L.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 56, ease: "smooth" }, { f: 22, v: 60 }, { f: 34, v: 4 }],
-    "R.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 50, ease: "smooth" }, { f: 22, v: 54 }, { f: 34, v: 4 }],
-    rootY: [{ f: 0, v: 0 }, { f: 14, v: -0.85, ease: "smooth" }, { f: 24, v: -0.9 }, { f: 34, v: 0, ease: "smooth" }],
-    headPitch: [{ f: 0, v: 0 }, { f: 12, v: 12 }, { f: 22, v: 10 }, { f: 34, v: 0 }],
+    // squat upright with the head up: a head this big hides the whole grab if he leans over it
+    torsoPitch: [{ f: 0, v: 0 }, { f: 12, v: 16, ease: "smooth" }, { f: 22, v: 19 }, { f: 34, v: 0, ease: "smooth" }],
+    "R.shoulderPitch": [{ f: 0, v: 0 }, { f: 12, v: 52, ease: "smooth" }, { f: 20, v: 50 }, { f: 26, v: 58, ease: "snap" }, { f: 34, v: 66, ease: "smooth" }],
+    "R.elbowPitch": [{ f: 0, v: 10 }, { f: 12, v: 16 }, { f: 22, v: 18 }, { f: 26, v: 22, ease: "snap" }, { f: 34, v: 24 }],
+    "L.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 42, ease: "smooth" }, { f: 22, v: 46 }, { f: 34, v: 0, ease: "smooth" }],
+    "R.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 38, ease: "smooth" }, { f: 22, v: 42 }, { f: 34, v: 0, ease: "smooth" }],
+    "L.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 72, ease: "smooth" }, { f: 22, v: 76 }, { f: 34, v: 4 }],
+    "R.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 66, ease: "smooth" }, { f: 22, v: 70 }, { f: 34, v: 4 }],
+    rootY: [{ f: 0, v: 0 }, { f: 14, v: -1.18, ease: "smooth" }, { f: 24, v: -1.24 }, { f: 34, v: 0, ease: "smooth" }],
+    headPitch: [{ f: 0, v: 0 }, { f: 12, v: 8 }, { f: 22, v: 6 }, { f: 34, v: 0 }],
     // the fist closes on what it grabbed, then stays shut as he stands up
     "R.grip": [{ f: 0, v: 0 }, { f: 22, v: 0 }, { f: 27, v: 1, ease: "snap" }, { f: 34, v: 1 }],
   },
