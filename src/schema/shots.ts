@@ -15,6 +15,8 @@ export const actorSpec = z.object({
   /** key in the cast file */
   character: z.string(),
   pos: z.tuple([z.number(), z.number()]), // x, z on the ground
+  /** height above the ground in studs: a character standing on a rock, a ledge or a cart */
+  y: z.number().optional(),
   yaw: z.number().optional(), // degrees; 0 faces +Z
   /** clips layered in start order: a later clip overrides the channels it animates */
   clips: z.array(z.object({ clip: z.string(), at: z.number() }).strict()).optional(),
