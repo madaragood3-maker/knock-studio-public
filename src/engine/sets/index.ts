@@ -13,6 +13,11 @@ import { buildKitchen, KITCHEN_DEFAULTS, type KitchenParams } from "./kitchen";
 import { buildNightField, NIGHT_FIELD_DEFAULTS, type NightFieldParams } from "./nightField";
 import { buildWadi, WADI_DEFAULTS, type WadiParams } from "./wadi";
 import { buildHotel, type HotelParams } from "./hotel";
+import { buildHotelWindow, type HotelWindowParams } from "./hotelWindow";
+import { buildStairwell, type StairwellParams } from "./stairwell";
+import { buildRooftopDoor, type RooftopDoorParams } from "./rooftopDoor";
+import { buildInnerRoom, type InnerRoomParams } from "./innerRoom";
+import { buildFloodedStreet, type FloodedStreetParams } from "./floodedStreet";
 
 /** a set may return effects it placed itself (e.g. flames on its fire bowls); the shot updates them every frame */
 export type SetBuilder = (scene: THREE.Scene, params: Record<string, unknown>, seed: number) => void | Vfx[];
@@ -54,3 +59,10 @@ sets.add("volcano", (scene, p, seed) => {
   const q = p as Partial<VolcanoParams>;
   return buildVolcano(scene, { ...VOLCANO_DEFAULTS, ...q, houses: q.houses === null ? null : { ...VOLCANO_DEFAULTS.houses!, ...q.houses } }, seed);
 });
+
+// ---- tsunami sets (added for the tsunami short: the five places the story moves through) ----
+sets.add("hotelWindow", (scene, p, seed) => buildHotelWindow(scene, p as Partial<HotelWindowParams>, seed));
+sets.add("stairwell", (scene, p, seed) => buildStairwell(scene, p as Partial<StairwellParams>, seed));
+sets.add("rooftopDoor", (scene, p, seed) => buildRooftopDoor(scene, p as Partial<RooftopDoorParams>, seed));
+sets.add("innerRoom", (scene, p, seed) => buildInnerRoom(scene, p as Partial<InnerRoomParams>, seed));
+sets.add("floodedStreet", (scene, p, seed) => buildFloodedStreet(scene, p as Partial<FloodedStreetParams>, seed));

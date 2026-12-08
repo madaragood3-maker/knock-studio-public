@@ -2,16 +2,22 @@
 usage: python align.py <narration.wav> <script.txt> <words.json>
 Output: [{"w": <word as written in the script>, "t": start seconds, "end": seconds}], one entry per script word.
 Whisper's words are matched to the script's words; script words it missed get interpolated times and are reported."""
-import sys, json, re, subprocess, difflib
+import sys, os, json, re, subprocess, difflib
 import numpy as np, imageio_ffmpeg
 from faster_whisper import WhisperModel
 
 wav, script_path, out = sys.argv[1:4]
 raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", wav, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True, check=True).stdout
 audio = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
-segs, _ = WhisperModel("small", device="cpu", compute_type="int8").transcribe(audio, word_timestamps=True, vad_filter=False, language="en")
+LANG = os.environ.get("ALIGN_LANG", "en")  # "ar" for Arabic narration
+segs, _ = WhisperModel("small", device="cpu", compute_type="int8").transcribe(audio, word_timestamps=True, vad_filter=False, language=LANG)
 heard = [w for s in segs for w in s.words]
-norm = lambda s: re.sub(r"[^a-z0-9']", "", s.lower().replace("’", "'"))
+def norm(s):
+    """Comparison key: ASCII-safe for English, Unicode-safe for Arabic (fold alef/ya/ta-marbuta forms, drop harakat)."""
+    s = s.lower().replace("\u2019", "'").replace("\u0640", "")
+    s = re.sub(r"[\u0623\u0625\u0622\u0671]", "\u0627", s).replace("\u0649", "\u064a").replace("\u0629", "\u0647").replace("\u0624", "\u0648").replace("\u0626", "\u064a")
+    s = re.sub(r"[\u064b-\u0652\u0670]", "", s)
+    return re.sub(r"[^\w']", "", s, flags=re.UNICODE)
 script = [w for w in open(script_path, encoding="utf-8").read().split() if norm(w)]
 a, b = [norm(w) for w in script], [norm(w.word) for w in heard]
 times = [None] * len(script)
