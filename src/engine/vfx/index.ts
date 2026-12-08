@@ -587,6 +587,27 @@ vfx.add("flood", (p, seed) => {
   churn.rotation.x = -Math.PI / 2;
   group.add(churn);
 
+  // soaked ground: the strip the water has just reached, so dry ground and wet ground read differently
+  const wetLen = p.wetLen ?? 0;
+  const wc = document.createElement("canvas");
+  wc.width = 8; wc.height = 64;
+  const wg = wc.getContext("2d")!;
+  const wgrad = wg.createLinearGradient(0, 0, 0, 64);
+  wgrad.addColorStop(0, "rgba(255,255,255,1)");
+  wgrad.addColorStop(0.35, "rgba(255,255,255,0.8)");
+  wgrad.addColorStop(1, "rgba(255,255,255,0)");
+  wg.fillStyle = wgrad; wg.fillRect(0, 0, 8, 64);
+  const wetTex = new THREE.CanvasTexture(wc);
+  const wetMat = new THREE.MeshBasicMaterial({
+    map: wetTex, color: new THREE.Color(p.wetMud ?? "#33261a"), transparent: true,
+    opacity: p.wetOpacity ?? 0.5, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const wet = new THREE.Mesh(new THREE.PlaneGeometry(size[0], Math.max(0.1, wetLen)), wetMat);
+  wet.rotation.x = -Math.PI / 2;
+  wet.visible = wetLen > 0.1;
+  group.add(wet);
+
   // spray: droplets thrown off the surface, each on its own arc, all from the frame number
   const SPRAY = Math.round(p.spray ?? 46);
   const sprayGeo = new THREE.BufferGeometry();
@@ -678,6 +699,10 @@ vfx.add("flood", (p, seed) => {
       const edge = zf !== null ? zf : m.position.z + size[1] * 0.5 - 0.8;
       foam.position.set(m.position.x, (zf !== null ? 0.12 : y) + 0.08, edge);
       foamMat.opacity = (p.foamAmount ?? 0.5) * (0.75 + 0.25 * Math.sin(t * 1.7));
+      if (wetLen > 0.1) {
+        wet.position.set(m.position.x, 0.045, edge + wetLen * 0.5);
+        wetMat.opacity = (p.wetOpacity ?? 0.5) * Math.min(1, Math.max(0, (y - y0) / Math.max(0.001, (y1 - y0) * 0.35)));
+      }
       churn.position.set(m.position.x, y + 0.06, edge - 4.2);
       churnMat.opacity = (p.churnOpacity ?? 0.35) * (0.7 + 0.3 * Math.sin(t * 2.3 + 1.1));
       // droplets: each one loops on its own arc, thrown up off the surface and falling back
