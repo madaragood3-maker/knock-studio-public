@@ -151,6 +151,8 @@ jobs:
           NAME="${{ needs.plan.outputs.base }}"
           if [ "${{ needs.plan.outputs.single }}" = "true" ]; then SRC="out/$NAME.mp4"; DST="renders/$NAME-run${{ github.run_number }}.mp4"; else SRC="out/chunk-${{ matrix.n }}.mp4"; DST="renders/.tmp-run${{ github.run_number }}/chunk-${{ matrix.n }}.mp4"; fi
           for attempt in 1 2 3 4 5 6; do
+            # step out before deleting: a retry that stands inside the clone cannot cd into it again
+            cd "$RUNNER_TEMP"
             rm -rf "$RUNNER_TEMP/rp"
             git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
             cd "$RUNNER_TEMP/rp"
