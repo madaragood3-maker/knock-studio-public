@@ -186,6 +186,11 @@ export class Card2D {
       // cravat
       g.fillStyle = INK;
       g.beginPath(); g.ellipse(0, 0.12 * PX, 0.13 * PX, 0.1 * PX, 0, 0, Math.PI * 2); g.fill();
+    } else {
+      // back view: a collar band and the waistcoat's centre seam, so the back is not a blank shape
+      g.strokeStyle = INK; g.lineWidth = 0.045 * PX;
+      g.beginPath(); g.moveTo(-wTop * 0.9, 0.22 * PX); g.quadraticCurveTo(0, 0.34 * PX, wTop * 0.9, 0.22 * PX); g.stroke();
+      g.beginPath(); g.moveTo(0, 0.34 * PX); g.lineTo(0, H - 0.12 * PX); g.stroke();
     }
     g.restore();
 
@@ -212,8 +217,13 @@ export class Card2D {
       g.beginPath(); g.arc(hx, hy, 0.2 * PX, 0, Math.PI * 2); g.fill(); ink(0.045 * PX);
       if (backArm) { g.globalAlpha = 0.8; }
     };
-    armDraw("R", true);
-    armDraw("L", false);
+    if (side) {
+      // in a profile the far arm is hidden by the body; drawing both reads as a bar across the chest
+      armDraw(turn > 0 ? "L" : "R", false);
+    } else {
+      armDraw("R", true);
+      armDraw("L", false);
+    }
 
     // ---- head
     const hy = 8.75;
@@ -224,15 +234,53 @@ export class Card2D {
     g.strokeStyle = INK; g.lineWidth = 0.06 * PX; g.stroke();
 
     // face, only when we can see it
-    if (!back) {
-      const fx = (x: number) => hp[0] + x * PX * (side ? 0.42 : 1) * (side ? turn : 1);
+    if (side) {
+      // profile: the eye, brow and mouth sit toward the side he faces, with a nose on the silhouette
+      const face = faceOf(this.expr, this.opts);
+      const blink = this.opts.blink;
+      const ex = hp[0] + turn * 0.42 * headRx * PX, ey = hp[1] - 0.12 * PX;
+      const eyeW = 0.26 * PX, eyeH = 0.36 * PX;
+      g.fillStyle = WHITE; g.strokeStyle = INK; g.lineWidth = 0.05 * PX;
+      if (blink) {
+        g.beginPath(); g.moveTo(ex - eyeW, ey); g.quadraticCurveTo(ex, ey + 0.09 * PX, ex + eyeW, ey); g.stroke();
+      } else {
+        g.beginPath(); g.ellipse(ex, ey, eyeW, eyeH * face.eyeOpen, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = INK;
+        g.beginPath(); g.arc(ex + turn * 0.08 * PX, ey, 0.15 * PX, 0, Math.PI * 2); g.fill();
+      }
+      // brow, tilted toward the facing side
+      g.strokeStyle = INK; g.lineWidth = 0.12 * PX;
+      const bx = ex + turn * 0.04 * PX, by = ey - 0.44 * PX;
+      g.beginPath(); g.moveTo(bx - 0.24 * PX, by + face.brow * PX * turn); g.lineTo(bx + 0.26 * PX, by - face.brow * PX * turn); g.stroke();
+      // nose: a small bump on the silhouette
+      g.beginPath();
+      g.moveTo(hp[0] + turn * 0.93 * headRx * PX, hp[1] - 0.12 * PX);
+      g.quadraticCurveTo(hp[0] + turn * 1.06 * headRx * PX, hp[1] + 0.08 * PX, hp[0] + turn * 0.9 * headRx * PX, hp[1] + 0.2 * PX);
+      g.lineWidth = 0.05 * PX; g.stroke();
+      // mouth
+      const mx = hp[0] + turn * 0.66 * headRx * PX, my = hp[1] + 0.52 * PX;
+      g.fillStyle = INK;
+      if (face.mouth === "line") {
+        g.lineWidth = 0.07 * PX; g.beginPath(); g.moveTo(mx - 0.16 * PX, my); g.lineTo(mx + 0.16 * PX, my); g.stroke();
+      } else if (face.mouth === "frown") {
+        g.lineWidth = 0.07 * PX; g.beginPath(); g.moveTo(mx - 0.16 * PX, my + 0.04 * PX); g.quadraticCurveTo(mx, my - 0.1 * PX, mx + 0.16 * PX, my + 0.04 * PX); g.stroke();
+      } else if (face.mouth === "o") {
+        g.beginPath(); g.ellipse(mx, my, 0.11 * PX, 0.14 * PX, 0, 0, Math.PI * 2); g.fill();
+      } else if (face.mouth === "wide") {
+        g.beginPath(); g.ellipse(mx, my, 0.22 * PX, 0.16 * PX, 0, 0, Math.PI * 2); g.fill();
+      } else {
+        g.beginPath(); g.ellipse(mx, my, 0.09 * PX, 0.1 * PX, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+    if (!back && !side) {
+      const fx = (x: number) => hp[0] + x * PX;
       const fy = (y: number) => hp[1] - y * PX;
       const face = faceOf(this.expr, this.opts);
       const lookX = (this.opts.look?.[0] ?? 0) * 2.2;
       const blink = this.opts.blink;
       // eyes
       const eyeW = 0.34 * PX, eyeH = 0.44 * PX;
-      for (const s of side ? [0] : [-1, 1]) {
+      for (const s of [-1, 1]) {
         const ex = fx(s * 0.46);
         const ey = fy(0.18);
         g.fillStyle = WHITE; g.strokeStyle = INK; g.lineWidth = 0.05 * PX;
@@ -264,7 +312,7 @@ export class Card2D {
         g.beginPath(); g.ellipse(mx, my, 0.3 * PX, 0.2 * PX, 0, 0, Math.PI * 2); g.fill();
       } else if (face.mouth === "frown") {
         g.lineWidth = 0.07 * PX;
-        g.beginPath(); g.moveTo(mx - 0.2 * PX, my - 0.05 * PX); g.quadraticCurveTo(mx, my + 0.12 * PX, mx + 0.2 * PX, my - 0.05 * PX); g.stroke();
+        g.beginPath(); g.moveTo(mx - 0.2 * PX, my + 0.06 * PX); g.quadraticCurveTo(mx, my - 0.12 * PX, mx + 0.2 * PX, my + 0.06 * PX); g.stroke();
       } else {
         g.beginPath(); g.ellipse(mx, my, 0.11 * PX, 0.12 * PX, 0, 0, Math.PI * 2); g.fill();
       }

@@ -84,7 +84,7 @@ export const buildHotel = (scene: THREE.Scene, params: HotelParams, seed = 1) =>
     scene.add(box(winW, H - winY1, 0.6, wall, 0, (H + winY1) / 2, -D / 2));
     // glass and frame
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(winW, winY1 - winY0),
-      new THREE.MeshStandardMaterial({ color: "#cfe3ea", transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide }));
+      new THREE.MeshStandardMaterial({ color: "#cfe3ea", transparent: true, opacity: 0.09, depthWrite: false, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide }));
     glass.position.set(0, (winY0 + winY1) / 2, -D / 2 + 0.1); scene.add(glass);
     const frameM = mat({ color: p.frameColor ?? "#2f3438", roughness: 0.5, metalness: 0.3 });
     for (let i = 0; i <= 3; i++) scene.add(box(0.35, winY1 - winY0, 0.4, frameM, -winW / 2 + (winW / 3) * i, (winY0 + winY1) / 2, -D / 2 + 0.15));
@@ -101,6 +101,13 @@ export const buildHotel = (scene: THREE.Scene, params: HotelParams, seed = 1) =>
     scene.add(box(3.4, 1.6, 3.4, mat({ color: p.tableColor ?? "#5b4634", roughness: 0.6 }), -W / 2 + 12.5, 0.8, -3.5));
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 2.2, 14), mat({ color: "#f2e6c8", emissive: new THREE.Color("#ffd9a0"), emissiveIntensity: 1.4 }));
     lamp.position.set(-W / 2 + 12.5, 2.9, -3.5); scene.add(lamp);
+    const lampLight = new THREE.PointLight("#ffcf96", 90, 46, 2);
+    lampLight.position.set(-W / 2 + 12.5, 3.6, -3.5);
+    scene.add(lampLight);
+    const winFill = new THREE.DirectionalLight("#cfe0ee", 1.5);
+    winFill.position.set(0, 9, -D / 2 - 12);
+    winFill.target.position.set(0, 4, 4);
+    scene.add(winFill, winFill.target);
     const curtain = mat({ color: p.curtainColor ?? "#6f7f8c", roughness: 1, side: THREE.DoubleSide });
     for (const sx of [-1, 1]) {
       const c = new THREE.Mesh(new THREE.PlaneGeometry(3.2, winY1 - winY0 + 1.6, 8, 2), curtain);
