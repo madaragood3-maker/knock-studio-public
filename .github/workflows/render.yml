@@ -33,13 +33,63 @@ on:
       supersample:
         description: "Engine supersampling factor (2 = original, 1 = fast default)"
         default: "1"
+      composition:
+        description: "Render one still of this composition instead of a project, e.g. WadiStill"
+        default: ""
 
 env:
   CONTENT_REPO: madaragood3-maker/knock-studio
 
 jobs:
+  compstill:
+    name: composition still
+    if: inputs.composition != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Render still
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          FR="${{ inputs.frames }}"; FR="${FR%%-*}"
+          npx remotion still src/index.ts "${{ inputs.composition }}" out/still.png --gl=swangle --frame="${FR:-0}"
+          ls -la out
+      - name: Push the still to the private repo
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > "$RUNNER_TEMP/push_key"
+          chmod 600 "$RUNNER_TEMP/push_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/push_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          DST="renders/still-${{ inputs.composition }}-run${{ github.run_number }}.png"
+          for attempt in 1 2 3 4; do
+            cd "$RUNNER_TEMP"
+            rm -rf rp
+            git clone -q --depth 1 --branch renders "git@github.com:${CONTENT_REPO}.git" "$RUNNER_TEMP/rp"
+            cd "$RUNNER_TEMP/rp"
+            mkdir -p renders
+            cp "$GITHUB_WORKSPACE/out/still.png" "$DST"
+            git add -A
+            git -c user.name="knock-studio render" -c user.email="actions@users.noreply.github.com" commit -q -m "still ${{ inputs.composition }} run${{ github.run_number }}"
+            if git push -q origin renders; then echo "pushed $DST"; exit 0; fi
+            sleep $(( attempt * 3 ))
+          done
+          exit 1
+
   plan:
     name: plan
+    if: inputs.composition == ''
+
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -84,6 +134,7 @@ jobs:
 
   chunk:
     name: chunk ${{ matrix.n }} (${{ matrix.range }})
+    if: inputs.composition == ''
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -168,7 +219,7 @@ jobs:
   stitch:
     name: stitch + audio
     needs: [plan, chunk]
-    if: needs.plan.outputs.single != 'true'
+    if: inputs.composition == '' && needs.plan.outputs.single != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
