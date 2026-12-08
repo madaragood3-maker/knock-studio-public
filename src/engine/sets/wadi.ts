@@ -176,8 +176,10 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
   }
 
   // ---- the dry bank on the far side: a raised sand shelf he ends on
+  // this shelf is six and a half studs across: parked at -11,20 its flank sat two studs from the walk lens
+  // and filled the bottom corner of the frame, so it moves out to the side of the camera path
   const bank = new THREE.Mesh(rock(6.5, seed + 31, 0.22), sandMat);
-  bank.position.set(-11, 0.4, 20);
+  bank.position.set(-13.8, 0.4, 15.5);
   bank.receiveShadow = true;
   scene.add(bank);
 
