@@ -275,10 +275,20 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
       stem.position.set(px, 5.2, 3.5);
       dam.add(stem);
     }
+    // construction joints and a waterline: a flat grey face reads as a painted wall without them
+    const jointMat = new THREE.MeshStandardMaterial({ color: "#6f6b62", roughness: 0.95 });
+    for (const jy of [2.4, 5.0, 7.6, 10.2, 12.4]) {
+      const joint = new THREE.Mesh(new THREE.BoxGeometry(78, 0.2, 0.14), jointMat);
+      joint.position.set(0, jy, 3.05);
+      dam.add(joint);
+    }
+    const waterline = new THREE.Mesh(new THREE.BoxGeometry(78, 1.5, 0.1), new THREE.MeshStandardMaterial({ color: "#4d4238", roughness: 1 }));
+    waterline.position.set(0, 0.85, 3.06);
+    dam.add(waterline);
     // spillway: a chute down the face with a live sheet of water in it, so the wall is doing a job
     for (const sx of [-1, 1]) {
       const wing = new THREE.Mesh(new THREE.BoxGeometry(0.7, 12.4, 5.6), damMat);
-      wing.position.set(20.5 + sx * 2.7, 6.6, 4.6);
+      wing.position.set(15.5 + sx * 2.7, 6.6, 4.6);
       wing.rotation.x = -0.17;
       dam.add(wing);
     }
@@ -287,12 +297,12 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
       emissive: new THREE.Color("#9cc6cb"), emissiveIntensity: 0.22, side: THREE.DoubleSide,
     });
     const spill = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 12.6, 8, 16), sheetMat);
-    spill.position.set(20.5, 6.6, 5.0);
+    spill.position.set(15.5, 6.6, 5.0);
     spill.rotation.x = -0.17;
     dam.add(spill);
     const pool = new THREE.Mesh(new THREE.CircleGeometry(4.6, 24), new THREE.MeshStandardMaterial({ color: "#dff0f1", transparent: true, opacity: 0.55, roughness: 0.2 }));
     pool.rotation.x = -Math.PI / 2;
-    pool.position.set(20.5, 0.14, 7.2);
+    pool.position.set(15.5, 0.14, 7.2);
     dam.add(pool);
     // lamps along the crest: scale cues, and they read as a lit line at this hour
     const lampGlass = new THREE.MeshStandardMaterial({ color: "#ffe6bc", emissive: new THREE.Color("#ffb85e"), emissiveIntensity: 1.6, roughness: 0.4 });
