@@ -29,6 +29,35 @@ const LIMB_R = 0.088;
 const mat = (color: string, rough = 0.55, metal = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
 
+/** woven cloth: a small tiling normal map so the coat catches light like fabric instead of moulded plastic */
+const clothNormal = (() => {
+  let cached: THREE.Texture | null = null;
+  return () => {
+    if (cached) return cached;
+    const S = 128, c = document.createElement("canvas");
+    c.width = c.height = S;
+    const g = c.getContext("2d")!;
+    const img = g.createImageData(S, S);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = (x / S) * Math.PI * 2 * 6, v = (y / S) * Math.PI * 2 * 6;
+      const dx = Math.cos(u) * 0.4 + Math.sin(v * 2) * 0.1;
+      const dy = Math.cos(v) * 0.4 + Math.sin(u * 2) * 0.1;
+      const l = Math.hypot(dx, dy, 1), i = (y * S + x) * 4;
+      img.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
+      img.data[i + 1] = ((-dy / l) * 0.5 + 0.5) * 255;
+      img.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 3);
+    t.colorSpace = THREE.NoColorSpace;
+    cached = t;
+    return t;
+  };
+})();
+
 /** a segment whose pivot is at its top, so a joint rotation swings it like a bone */
 const bone = (len: number, r = LIMB_R, taper = 0.86) => {
   const g = new THREE.CylinderGeometry(r * taper, r, len, 14, 1, false);
@@ -86,9 +115,11 @@ export class Stickman2 {
       shoe: def.outfit.legs.shoes ?? DEFAULT_COLORS.shoe,
       skin: def.skin ?? DEFAULT_COLORS.skin,
     };
-    const bodyMat = mat(this.colors.body, 0.5);
+    const bodyMat = mat(this.colors.body, 0.62);
+    bodyMat.normalMap = clothNormal();
+    bodyMat.normalScale = new THREE.Vector2(0.32, 0.32);
     const accentMat = mat(this.colors.accent, 0.42, 0.05);
-    const shoeMat = mat(this.colors.shoe, 0.5);
+    const shoeMat = mat(this.colors.shoe, 0.44, 0.04);
     const skinMat = mat(this.colors.skin, 0.86);
     const shadow = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveShadow = true; return m; };
 
