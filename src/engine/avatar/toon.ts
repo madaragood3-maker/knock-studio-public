@@ -18,7 +18,7 @@ const d2r = Math.PI / 180;
 const ANKLE_Y = 0.2;
 const SHIN = 0.9, THIGH = 0.95;
 const HIP_Y = ANKLE_Y + SHIN + THIGH;
-const TORSO_H = 1.05;
+const TORSO_H = 1.28;
 const SHOULDER_Y = HIP_Y + TORSO_H - 0.08;
 const HEAD_R = 1.25;
 const NECK_H = 0.12;
@@ -94,14 +94,14 @@ export class ToonMan {
     this.root.add(this.lean);
 
     // ---- torso: a short gold waistcoat over a white shirt, with a collar and a black cravat
-    const chestGeo = new THREE.CylinderGeometry(0.4, 0.36, TORSO_H, 20, 1, false);
+    const chestGeo = new THREE.CylinderGeometry(0.44, 0.4, TORSO_H, 20, 1, false);
     chestGeo.scale(1.18, 1, 0.74);
     const chestMesh = shadow(new THREE.Mesh(chestGeo, vestMat));
     chestMesh.position.y = HIP_Y + TORSO_H / 2;
     this.lean.add(chestMesh);
     // the shirt shows above the waistcoat and at the neck
     const shirt = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.42, 18), shirtMat));
-    shirt.position.y = SHOULDER_Y - 0.06;
+    shirt.position.y = SHOULDER_Y + 0.02;
     this.lean.add(shirt);
     // shoulders: rounded caps so the silhouette is a garment, not a cylinder
     for (const sx of [-1, 1]) {
@@ -115,9 +115,9 @@ export class ToonMan {
     hem.position.y = HIP_Y + 0.06;
     this.lean.add(hem);
     // cravat: a black knot with two short tails
-    const knot = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), inkMat));
+    const knot = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), inkMat));
     knot.scale.set(1, 0.9, 0.8);
-    knot.position.set(0, SHOULDER_Y + 0.06, 0.24);
+    knot.position.set(0, SHOULDER_Y + 0.06, 0.3);
     this.lean.add(knot);
     for (const sx of [-1, 1]) {
       const tail = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.26, 5, 8), inkMat));
@@ -145,7 +145,7 @@ export class ToonMan {
     this.neck.add(this.head);
     this.head.position.y = HEAD_R * 0.9;
     const headGeo = new THREE.SphereGeometry(HEAD_R, 40, 30);
-    headGeo.scale(1, 1.14, 0.94);
+    headGeo.scale(1, 1.22, 0.9);
     const headMesh = shadow(new THREE.Mesh(headGeo, headMat));
     this.head.add(headMesh);
 
