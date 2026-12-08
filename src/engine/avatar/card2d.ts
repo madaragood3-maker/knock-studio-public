@@ -32,6 +32,7 @@ export class Card2D {
   private ctx: CanvasRenderingContext2D;
   private tex: THREE.CanvasTexture;
   private plane: THREE.Mesh;
+  private mat!: THREE.MeshBasicMaterial;
   private pose: Pose = {};
   private expr = "neutralTalk";
   private opts: FaceOpts = {};
@@ -52,7 +53,8 @@ export class Card2D {
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.minFilter = THREE.LinearFilter;
     this.tex.magFilter = THREE.LinearFilter;
-    const mat = new THREE.MeshBasicMaterial({ map: this.tex, color: new THREE.Color("#fff4e4"), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+    this.mat = new THREE.MeshBasicMaterial({ map: this.tex, color: new THREE.Color("#fff4e4"), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+    const mat = this.mat;
     const w = (this.height * CW) / CH;
     this.plane = new THREE.Mesh(new THREE.PlaneGeometry(w, this.height), mat);
     this.plane.position.y = this.height / 2;
@@ -77,6 +79,12 @@ export class Card2D {
       this.dir = dir;
       this.redraw();
     }
+  }
+
+  /** take the scene's key light colour, so the drawing sits in the same light as the set */
+  setTint(hex: string, k = 0.16) {
+    const c = new THREE.Color("#fff4e4").lerp(new THREE.Color(hex), k);
+    this.mat.color.copy(c);
   }
 
   setExpression(name: string, opts?: FaceOpts) {

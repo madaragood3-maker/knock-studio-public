@@ -53,6 +53,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     av.root.position.set(a.pos[0], a.y ?? 0, a.pos[1]);
     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
     scene.add(av.root);
+    if (av instanceof Card2D) av.setTint((look.lights as Record<string, { color?: string }>).key?.color ?? "#ffffff");
     if (a.prop === "spear") {
       // a pole standing on the ground beside the hand, with a small square flag (the arm stays down in the reference)
       const hand = av.handAnchor("R"), g = new THREE.Group();
