@@ -351,8 +351,11 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
       ?? new THREE.MeshStandardMaterial({ color: "#7d6650", roughness: 1, flatShading: true });
 
     // keep the camera positions of the story shots clear: a boulder parked in front of a lens fills the frame
+    // a radius this size is measured to the boulder's centre, so it has to be wider than the rock itself:
+    // at 6 a three-stud boulder still parked its face in the bottom corner of the walk shot
     const keepOut: [number, number, number][] = [
-      [10.3, 20.5, 9], [-2.5, 30.0, 7], [2.2, 34.0, 6], [5.4, 34.6, 6], [-5.4, 26.5, 6],
+      [10.3, 20.5, 11], [-2.5, 30.0, 9], [2.2, 34.0, 8], [5.4, 34.6, 9],
+      [-5.4, 26.5, 12], [-4.6, 24.6, 12], [-3.6, 26.2, 8],
     ];
     const clear = (x: number, z: number) => keepOut.every(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) > kr);
     for (let i = 0; i < Math.round(10 * D); i++) {
