@@ -24,7 +24,7 @@ const HEAD_R = 1.25;
 const NECK_H = 0.12;
 const UPPER_ARM = 0.6, FORE_ARM = 0.55;
 const ARM_R = 0.055, LEG_R = 0.048;
-const BROW_Y = 0.72;
+const BROW_Y = 0.46;
 const FIG_SCALE = 1.6; // the wadi set is framed around a ~9-stud figure
 
 const WHITE = "#fbfbfa";
@@ -38,7 +38,7 @@ const gradientMap = (() => {
   let t: THREE.Texture | null = null;
   return () => {
     if (t) return t;
-    const steps = new Uint8Array([42, 96, 130, 150]);
+    const steps = new Uint8Array([30, 70, 100, 118]);
     const tex = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
     tex.minFilter = THREE.NearestFilter;
     tex.magFilter = THREE.NearestFilter;
@@ -87,7 +87,7 @@ export class ToonMan {
     const headMat = toon("#efeeea");
     const hatMat = toon(INK);
     const inkMat = toon(INK);
-    const eyeMat = toon("#f4f3f0");
+    const eyeMat = toon("#e8e7e3");
     const shadow = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveShadow = true; return m; };
 
     this.root.scale.setScalar(FIG_SCALE);
@@ -152,14 +152,14 @@ export class ToonMan {
     for (const side of ["L", "R"] as const) {
       const sx = side === "L" ? 1 : -1;
       // big oval eyes, set close together and high on the face
-      this.eye[side].position.set(sx * 0.42, 0.3, HEAD_R * 0.86);
+      this.eye[side].position.set(sx * 0.4, 0.02, HEAD_R * 0.88);
       this.head.add(this.eye[side]);
       const sc = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 16), eyeMat));
       sc.scale.set(1, 1.22, 0.42);
       this.sclera[side] = sc;
       this.eye[side].add(sc);
-      const pu = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), inkMat));
-      pu.position.z = 0.1;
+      const pu = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), inkMat));
+      pu.position.z = 0.12;
       this.pupil[side] = pu;
       this.eye[side].add(pu);
       // thick black brow bars
@@ -171,23 +171,23 @@ export class ToonMan {
     }
     // mouth: a thin black line, swapped per expression like the other rigs
     this.mouth = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), inkMat));
-    this.mouth.position.set(0, -0.5, HEAD_R * 0.87);
+    this.mouth.position.set(0, -0.34, HEAD_R * 0.9);
     this.head.add(this.mouth);
 
     // ---- black bowler: a small round crown with a narrow brim, sitting on top of the head
     const crown = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 0.78, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.46), hatMat));
-    crown.position.y = HEAD_R * 0.6;
+    crown.position.y = HEAD_R * 0.68;
     crown.scale.set(1, 0.95, 1);
     crown.rotation.x = -0.06;
     this.head.add(crown);
-    const brim = shadow(new THREE.Mesh(new THREE.CylinderGeometry(HEAD_R * 0.92, HEAD_R * 0.92, 0.07, 34), hatMat));
-    brim.position.y = HEAD_R * 0.66;
+    const brim = shadow(new THREE.Mesh(new THREE.CylinderGeometry(HEAD_R * 0.86, HEAD_R * 0.86, 0.07, 34), hatMat));
+    brim.position.y = HEAD_R * 0.74;
     brim.scale.set(1, 1, 0.94);
     brim.rotation.x = -0.06;
     this.head.add(brim);
     const band = shadow(new THREE.Mesh(new THREE.TorusGeometry(HEAD_R * 0.79, 0.045, 8, 30), hatMat));
     band.rotation.x = Math.PI / 2;
-    band.position.y = HEAD_R * 0.7;
+    band.position.y = HEAD_R * 0.78;
     this.head.add(band);
 
     // ---- arms: thin white sleeves, white gloves
@@ -317,10 +317,10 @@ export class ToonMan {
       this.brow[s].position.y = BROW_Y + lift;
     }
     const M: Record<string, [number, number, number, number]> = {
-      dash: [0.3, 0.035, 0.06, -0.5], frown: [0.26, 0.06, 0.08, -0.46], smileU: [0.3, 0.09, 0.1, -0.48],
-      wideU: [0.38, 0.16, 0.12, -0.5], smallD: [0.2, 0.14, 0.12, -0.5], bigD: [0.32, 0.26, 0.16, -0.52],
-      o: [0.18, 0.18, 0.14, -0.5], scream: [0.32, 0.36, 0.16, -0.54], grit: [0.32, 0.07, 0.08, -0.5],
-      teethGrid: [0.32, 0.12, 0.08, -0.5], smirk: [0.26, 0.05, 0.08, -0.48], zigzag: [0.28, 0.12, 0.1, -0.5],
+      dash: [0.26, 0.03, 0.05, -0.34], frown: [0.26, 0.06, 0.08, -0.3], smileU: [0.3, 0.09, 0.1, -0.3],
+      wideU: [0.38, 0.16, 0.12, -0.5], smallD: [0.2, 0.14, 0.12, -0.5], bigD: [0.32, 0.26, 0.16, -0.3],
+      o: [0.18, 0.18, 0.14, -0.5], scream: [0.32, 0.36, 0.16, -0.3], grit: [0.32, 0.07, 0.08, -0.5],
+      teethGrid: [0.32, 0.12, 0.08, -0.5], smirk: [0.26, 0.05, 0.08, -0.3], zigzag: [0.28, 0.12, 0.1, -0.5],
       wavy: [0.28, 0.08, 0.1, -0.5],
     };
     const [w, h, d, y] = M[mouth] ?? M.smallD;
