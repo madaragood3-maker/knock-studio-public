@@ -508,7 +508,8 @@ vfx.add("flood", (p, seed) => {
   const size: [number, number] = p.size ?? [90, 200];
   const segX = Math.round(p.segX ?? 160), segY = Math.round(p.segY ?? 300);
   const rip = rippleNormal(seed + 3);
-  rip.repeat.set(Math.max(4, size[0] / 1.7), Math.max(4, size[1] / 1.7));
+  const ripScale = p.ripScale ?? 1.7;   // world units per ripple tile: small tiles read as crumpled foil
+  rip.repeat.set(Math.max(4, size[0] / ripScale), Math.max(4, size[1] / ripScale));
   rip.anisotropy = 8;
   // a sky reflection: without one a lit plane reads as painted floor, not water
   const skyEnv = (() => {
@@ -612,6 +613,10 @@ vfx.add("flood", (p, seed) => {
     group.add(mesh);
   }
   const y0 = p.y0 ?? m.position.y, y1 = p.y1 ?? y0, f0 = p.f0 ?? 0, f1 = p.f1 ?? 0;
+  // front = [z0, z1]: the world z of the leading edge at frame ff0 and ff1. With it the water arrives as a moving
+  // wall with a face and a lip, instead of the whole lake rising at once.
+  const frontSpec = p.front as [number, number] | undefined;
+  const ff0 = p.ff0 ?? f0, ff1 = p.ff1 ?? f1;
   const amp = p.waveAmp ?? 1;
   const posAttr = geo.getAttribute("position") as THREE.BufferAttribute;
   const arr = posAttr.array as Float32Array;
@@ -636,26 +641,36 @@ vfx.add("flood", (p, seed) => {
       const y = f1 > f0 ? y0 + (y1 - y0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0))) : y1;
       m.position.y = y;
       // displace the sheet, then rebuild its normals so the sky reflection breaks on the chop
+      const zf = frontSpec ? frontSpec[0] + (frontSpec[1] - frontSpec[0]) * Math.min(1, Math.max(0, ff1 > ff0 ? (f - ff0) / (ff1 - ff0) : 1)) : null;
       for (let i = 0; i < arr.length; i += 3) {
-        arr[i + 2] = wave(base[i], base[i + 1], t) * amp;
+        let h = y, k = 1;
+        if (zf !== null) {
+          const d = zf - (m.position.z - base[i + 1]);   // how far this vertex is behind the leading edge
+          const face = Math.min(1, Math.max(0, d / 3.0));
+          h = y * face * face * (3 - 2 * face);
+          h += y * 0.2 * Math.exp(-Math.pow((d - 2.4) / 2.2, 2));   // a lifted lip just behind the face
+          k = Math.min(1, h / Math.max(0.001, y));
+        }
+        arr[i + 2] = wave(base[i], base[i + 1], t) * amp * k + (h - y);
       }
       posAttr.needsUpdate = true;
       geo.computeVertexNormals();
       streaks.position.set(m.position.x, y + 0.16, m.position.z);
-      const edge = m.position.z + size[1] * 0.5 - 0.8;
-      foam.position.set(m.position.x, y + 0.08, edge);
+      const edge = zf !== null ? zf : m.position.z + size[1] * 0.5 - 0.8;
+      foam.position.set(m.position.x, (zf !== null ? 0.12 : y) + 0.08, edge);
       foamMat.opacity = (p.foamAmount ?? 0.5) * (0.75 + 0.25 * Math.sin(t * 1.7));
       churn.position.set(m.position.x, y + 0.06, edge - 4.2);
       churnMat.opacity = 0.3 * (0.7 + 0.3 * Math.sin(t * 2.3 + 1.1));
       // droplets: each one loops on its own arc, thrown up off the surface and falling back
+      const zRef = zf !== null ? zf : sprayZ, sprayBase = zf !== null ? 0.25 : y;
       for (let i = 0; i < SPRAY; i++) {
         const ph = (t * (0.9 + (i % 7) * 0.11) + i * 0.137) % 1;
         const u = i / Math.max(1, SPRAY - 1);
         const x = m.position.x + (u - 0.5) * size[0] * 0.6 + Math.sin(i * 3.1) * 0.6;
-        const z = sprayZ - (i % 9) * 2.1 - ph * 1.6;
+        const z = zRef - (i % 9) * 2.1 - ph * 1.6;
         const rise = Math.sin(ph * Math.PI) * (0.7 + (i % 4) * 0.45);
         sprayPos[i * 3] = x;
-        sprayPos[i * 3 + 1] = y + rise;
+        sprayPos[i * 3 + 1] = sprayBase + rise;
         sprayPos[i * 3 + 2] = z;
       }
       sprayGeo.attributes.position.needsUpdate = true;
@@ -666,7 +681,7 @@ vfx.add("flood", (p, seed) => {
         d.position.set(
           m.position.x + (hash01(i, 3) - 0.5) * size[0] * 0.55,
           y + 0.16 + Math.sin(t * 1.3 + i) * 0.07,
-          sprayZ - 6 - (hash01(i, 7) * 34 + t * sp * 1.6) % 34,
+          zRef - 6 - (hash01(i, 7) * 34 + t * sp * 1.6) % 34,
         );
         d.rotation.set(Math.sin(t * 0.9 + i) * 0.14, t * 0.3 + i, Math.cos(t * 0.7 + i) * 0.12);
       });

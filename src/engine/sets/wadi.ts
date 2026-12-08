@@ -311,7 +311,7 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
     for (let i = 0; i < Math.round(3 * D); i++) {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 16), i % 2 ? rust : paint);
       const tipped = i === 2;
-      b.position.set(-7 + i * 2.6, tipped ? 0.55 : 0.75, 21 + i * 1.4);
+      b.position.set(-13.2 + i * 1.9, tipped ? 0.55 : 0.75, 19 + i * 1.5);
       if (tipped) b.rotation.z = Math.PI / 2;
       b.castShadow = true;
       scene.add(b);

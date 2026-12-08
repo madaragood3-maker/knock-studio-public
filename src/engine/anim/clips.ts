@@ -238,8 +238,8 @@ clips.add("talkPro", {
 clips.add("pickUpPro", {
   tracks: {
     torsoPitch: [{ f: 0, v: 0 }, { f: 12, v: 46, ease: "smooth" }, { f: 22, v: 50 }, { f: 34, v: 0, ease: "smooth" }],
-    "R.shoulderPitch": [{ f: 0, v: 0 }, { f: 12, v: 62, ease: "smooth" }, { f: 20, v: 58 }, { f: 26, v: 70, ease: "snap" }, { f: 34, v: 10, ease: "smooth" }],
-    "R.elbowPitch": [{ f: 0, v: 10 }, { f: 12, v: 26 }, { f: 22, v: 30 }, { f: 34, v: 12 }],
+    "R.shoulderPitch": [{ f: 0, v: 0 }, { f: 12, v: 62, ease: "smooth" }, { f: 20, v: 58 }, { f: 26, v: 70, ease: "snap" }, { f: 34, v: 54, ease: "smooth" }],
+    "R.elbowPitch": [{ f: 0, v: 10 }, { f: 12, v: 26 }, { f: 22, v: 30 }, { f: 34, v: 48 }],
     "L.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 18 }, { f: 22, v: 20 }, { f: 34, v: 0 }],
     "R.hipPitch": [{ f: 0, v: 0 }, { f: 12, v: 14 }, { f: 22, v: 16 }, { f: 34, v: 0 }],
     "L.kneePitch": [{ f: 0, v: 4 }, { f: 12, v: 40 }, { f: 22, v: 44 }, { f: 34, v: 4 }],
@@ -248,5 +248,14 @@ clips.add("pickUpPro", {
     headPitch: [{ f: 0, v: 0 }, { f: 12, v: 22 }, { f: 22, v: 18 }, { f: 34, v: 0 }],
     // the fist closes on what it grabbed, then stays shut as he stands up
     "R.grip": [{ f: 0, v: 0 }, { f: 22, v: 0 }, { f: 27, v: 1, ease: "snap" }, { f: 34, v: 1 }],
+  },
+});
+
+// the picked stone stays up where the camera can read it, and keeps a little life while he reacts
+clips.add("holdStoneUp", {
+  tracks: {
+    "R.shoulderPitch": [{ f: 0, v: 54 }, { f: 8, v: 70, ease: "smooth" }, { f: 30, v: 62, ease: "sine" }, { f: 48, v: 68, ease: "sine" }],
+    "R.elbowPitch": [{ f: 0, v: 48 }, { f: 8, v: 62, ease: "smooth" }, { f: 30, v: 54, ease: "sine" }, { f: 48, v: 60, ease: "sine" }],
+    "R.grip": [{ f: 0, v: 1 }],
   },
 });
