@@ -615,8 +615,23 @@ vfx.add("flood", (p, seed) => {
   const y0 = p.y0 ?? m.position.y, y1 = p.y1 ?? y0, f0 = p.f0 ?? 0, f1 = p.f1 ?? 0;
   // front = [z0, z1]: the world z of the leading edge at frame ff0 and ff1. With it the water arrives as a moving
   // wall with a face and a lip, instead of the whole lake rising at once.
-  const frontSpec = p.front as [number, number] | undefined;
+  // front is either [z0, z1] over ff0..ff1, or a list of [frame, z] pairs so the wall can slam in and then creep
+  const frontRaw = p.front as number[] | number[][] | undefined;
+  const frontPairs = frontRaw && Array.isArray(frontRaw[0]) ? (frontRaw as number[][]) : null;
+  const frontSpec = frontRaw && !frontPairs ? (frontRaw as number[]) : null;
   const ff0 = p.ff0 ?? f0, ff1 = p.ff1 ?? f1;
+  const frontAt = (f: number): number | null => {
+    if (frontPairs) {
+      if (f <= frontPairs[0][0]) return frontPairs[0][1];
+      for (let i = 1; i < frontPairs.length; i++) {
+        const [fa, za] = frontPairs[i - 1], [fb, zb] = frontPairs[i];
+        if (f <= fb) return za + (zb - za) * ((f - fa) / Math.max(0.001, fb - fa));
+      }
+      return frontPairs[frontPairs.length - 1][1];
+    }
+    if (frontSpec) return frontSpec[0] + (frontSpec[1] - frontSpec[0]) * Math.min(1, Math.max(0, ff1 > ff0 ? (f - ff0) / (ff1 - ff0) : 1));
+    return null;
+  };
   const amp = p.waveAmp ?? 1;
   const posAttr = geo.getAttribute("position") as THREE.BufferAttribute;
   const arr = posAttr.array as Float32Array;
@@ -641,7 +656,7 @@ vfx.add("flood", (p, seed) => {
       const y = f1 > f0 ? y0 + (y1 - y0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0))) : y1;
       m.position.y = y;
       // displace the sheet, then rebuild its normals so the sky reflection breaks on the chop
-      const zf = frontSpec ? frontSpec[0] + (frontSpec[1] - frontSpec[0]) * Math.min(1, Math.max(0, ff1 > ff0 ? (f - ff0) / (ff1 - ff0) : 1)) : null;
+      const zf = frontAt(f);
       for (let i = 0; i < arr.length; i += 3) {
         let h = y, k = 1;
         if (zf !== null) {
