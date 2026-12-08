@@ -87,7 +87,7 @@ export class ToonMan {
     const headMat = toon("#efeeea");
     const hatMat = toon(INK);
     const inkMat = toon(INK);
-    const eyeMat = toon("#e8e7e3");
+    const eyeMat = toon("#d7d5ce");
     const shadow = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveShadow = true; return m; };
 
     this.root.scale.setScalar(FIG_SCALE);
@@ -154,6 +154,11 @@ export class ToonMan {
       // big oval eyes, set close together and high on the face
       this.eye[side].position.set(sx * 0.4, 0.02, HEAD_R * 0.88);
       this.head.add(this.eye[side]);
+      // ink rim: a slightly larger dark oval behind the sclera, so the eye reads as a drawn shape
+      const rim = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.305, 20, 16), inkMat));
+      rim.scale.set(1, 1.22, 0.38);
+      rim.position.z = -0.03;
+      this.eye[side].add(rim);
       const sc = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 16), eyeMat));
       sc.scale.set(1, 1.22, 0.42);
       this.sclera[side] = sc;
@@ -175,17 +180,17 @@ export class ToonMan {
     this.head.add(this.mouth);
 
     // ---- black bowler: a small round crown with a narrow brim, sitting on top of the head
-    const crown = shadow(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 0.78, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.46), hatMat));
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 0.78, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.46), hatMat);
     crown.position.y = HEAD_R * 0.68;
     crown.scale.set(1, 0.95, 1);
     crown.rotation.x = -0.06;
     this.head.add(crown);
-    const brim = shadow(new THREE.Mesh(new THREE.CylinderGeometry(HEAD_R * 0.86, HEAD_R * 0.86, 0.07, 34), hatMat));
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(HEAD_R * 0.86, HEAD_R * 0.86, 0.07, 34), hatMat);
     brim.position.y = HEAD_R * 0.74;
     brim.scale.set(1, 1, 0.94);
     brim.rotation.x = -0.06;
     this.head.add(brim);
-    const band = shadow(new THREE.Mesh(new THREE.TorusGeometry(HEAD_R * 0.79, 0.045, 8, 30), hatMat));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(HEAD_R * 0.79, 0.045, 8, 30), hatMat);
     band.rotation.x = Math.PI / 2;
     band.position.y = HEAD_R * 0.78;
     this.head.add(band);
