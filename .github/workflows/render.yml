@@ -212,7 +212,7 @@ jobs:
             git add -A
             git -c user.name="knock-studio render" -c user.email="actions@users.noreply.github.com" commit -q -m "render run${{ github.run_number }}: chunk ${{ matrix.n }}"
             if git push -q origin renders; then echo "pushed $DST (attempt $attempt)"; exit 0; fi
-            echo "push raced, retrying ($attempt)"; sleep $(( attempt * 4 ));
+            echo "push raced, retrying ($attempt)"; git pull -q --rebase origin renders || true; sleep $(( attempt * 4 ));
           done
           echo "could not push after 6 attempts"; exit 1
 

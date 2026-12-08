@@ -58,7 +58,7 @@ const waveWall = (p: P) => {
 };
 
 export const buildHotel = (scene: THREE.Scene, params: HotelParams, seed = 1) => {
-  const p: P = { mode: "room", width: 34, depth: 30, height: 15, ...params };
+  const p: P = { mode: "room", width: 34, depth: 30, height: 18, ...params };
   const r = rng(seed);
   const updaters: Vfx[] = [];
   const anchor = new THREE.Object3D();
