@@ -15,9 +15,9 @@ const D2R = Math.PI / 180;
 const INK = "#14161c";
 const WHITE = "#f7f6f2";
 const GOLD = "#c99733";
-const PX = 100; // canvas pixels per stud
-const CW = 560, CH = 1180; // canvas size
-const GROUND_Y = 1090; // canvas y of the character's feet
+const PX = 130; // canvas pixels per stud
+const CW = 700, CH = 1420; // canvas size
+const GROUND_Y = 1310; // canvas y of the character's feet
 
 type View = "front" | "34" | "side" | "back";
 type Pt = [number, number];
@@ -52,7 +52,7 @@ export class Card2D {
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.minFilter = THREE.LinearFilter;
     this.tex.magFilter = THREE.LinearFilter;
-    const mat = new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicMaterial({ map: this.tex, color: new THREE.Color("#fff4e4"), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
     const w = (this.height * CW) / CH;
     this.plane = new THREE.Mesh(new THREE.PlaneGeometry(w, this.height), mat);
     this.plane.position.y = this.height / 2;
@@ -137,8 +137,8 @@ export class Card2D {
       const a2 = a1 - kneeBend;
       const fx = kx + Math.sin(a2) * shin * PX;
       const fy = ky + Math.cos(a2) * shin * PX;
-      g.strokeStyle = INK; g.lineWidth = 0.17 * PX;
-      g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(kx, ky); g.lineTo(fx, fy); ink(0.17 * PX);
+      g.strokeStyle = INK; g.lineWidth = 0.21 * PX;
+      g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(kx, ky); g.lineTo(fx, fy); ink(0.21 * PX);
       // shoe
       g.fillStyle = INK;
       g.beginPath();
@@ -152,13 +152,13 @@ export class Card2D {
     // ---- torso: gold waistcoat over a white shirt
     const torsoLean = v("torsoPitch") * D2R;
     const bodyTop = 7.35, bodyBot = 4.3;
-    const bw = 0.78; // half width at the shoulders
+    const bw = 0.9; // half width at the shoulders
     g.save();
     g.translate(...C(0, bodyBot));
     g.rotate(-torsoLean * (flat ? turn : 0));
     g.translate(0, -(bodyTop - bodyBot) * PX);
     const H = (bodyTop - bodyBot) * PX;
-    const wTop = bw * PX, wBot = 0.62 * PX;
+    const wTop = bw * PX, wBot = 0.72 * PX;
     // shirt under the waistcoat
     g.fillStyle = WHITE;
     g.beginPath();
@@ -197,8 +197,8 @@ export class Card2D {
       const a2 = a1 + elbow * (s === "L" ? 1 : -1) * (flat ? 1 : -1);
       const hx = ex + Math.sin(a2) * fore * PX;
       const hy = ey + Math.cos(a2) * fore * PX;
-      g.strokeStyle = INK; g.lineWidth = 0.15 * PX;
-      g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(ex, ey); g.lineTo(hx, hy); ink(0.15 * PX);
+      g.strokeStyle = INK; g.lineWidth = 0.19 * PX;
+      g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(ex, ey); g.lineTo(hx, hy); ink(0.19 * PX);
       // glove
       g.fillStyle = WHITE; g.strokeStyle = INK;
       g.beginPath(); g.arc(hx, hy, 0.2 * PX, 0, Math.PI * 2); g.fill(); ink(0.045 * PX);
@@ -209,7 +209,7 @@ export class Card2D {
 
     // ---- head
     const hy = 8.75;
-    const headRx = 1.28, headRy = 1.5;
+    const headRx = 1.16, headRy = 1.42;
     const hp = C(0, hy);
     g.fillStyle = WHITE;
     g.beginPath(); g.ellipse(hp[0], hp[1], headRx * PX, headRy * PX, 0, 0, Math.PI * 2); g.fill();
@@ -300,6 +300,16 @@ function faceOf(name: string, o: FaceOpts): Face {
     bigHappy: { eyeOpen: 1, brow: 0.1, mouth: "wide" },
     surprised: { eyeOpen: 1.15, brow: 0.16, mouth: "o" },
     sad: { eyeOpen: 0.9, brow: 0.22, mouth: "frown" },
+    hollowShock: { eyeOpen: 1.25, brow: 0.18, mouth: "o" },
+    angryFrown: { eyeOpen: 0.75, brow: -0.24, mouth: "frown" },
+    deadpan: { eyeOpen: 0.6, brow: 0, mouth: "line" },
+    blank: { eyeOpen: 1, brow: 0, mouth: "line" },
+    disgust: { eyeOpen: 0.7, brow: -0.12, mouth: "frown" },
+    grittedAngry: { eyeOpen: 0.7, brow: -0.26, mouth: "line" },
+    happyArcs: { eyeOpen: 0, brow: 0.12, mouth: "wide" },
+    eyesClosedTalk: { eyeOpen: 0, brow: 0.04, mouth: "small" },
+    dotSmile: { eyeOpen: 1, brow: 0.06, mouth: "small" },
+    mouthSmall: { eyeOpen: 1, brow: 0, mouth: "small" },
   };
   const f = { ...(base[name] ?? base.neutralTalk) };
   const m = o.mouth as Mouth | undefined;

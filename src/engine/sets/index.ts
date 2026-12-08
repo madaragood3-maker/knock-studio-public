@@ -12,6 +12,7 @@ import { buildVolcano, VOLCANO_DEFAULTS, type VolcanoParams } from "./volcano";
 import { buildKitchen, KITCHEN_DEFAULTS, type KitchenParams } from "./kitchen";
 import { buildNightField, NIGHT_FIELD_DEFAULTS, type NightFieldParams } from "./nightField";
 import { buildWadi, WADI_DEFAULTS, type WadiParams } from "./wadi";
+import { buildHotel, type HotelParams } from "./hotel";
 
 /** a set may return effects it placed itself (e.g. flames on its fire bowls); the shot updates them every frame */
 export type SetBuilder = (scene: THREE.Scene, params: Record<string, unknown>, seed: number) => void | Vfx[];
@@ -45,6 +46,7 @@ sets.add("kitchen", (scene, p) => {
   const q = p as Partial<KitchenParams>;
   buildKitchen(scene, { ...KITCHEN_DEFAULTS, ...q, window: { ...KITCHEN_DEFAULTS.window, ...q.window }, table: q.table === null ? null : { ...KITCHEN_DEFAULTS.table!, ...q.table } });
 });
+sets.add("hotel", (scene, p, seed) => buildHotel(scene, p as HotelParams, seed));
 sets.add("fireCourtyard", (scene, p, seed) => buildCourtyard(scene, { ...FIRE_COURTYARD, ...(p as Partial<CourtyardParams>) }, seed));
 sets.add("waterCourtyard", (scene, p, seed) => buildCourtyard(scene, { ...WATER_COURTYARD, ...(p as Partial<CourtyardParams>) }, seed));
 sets.add("wadi", (scene, p) => buildWadi(scene, { ...WADI_DEFAULTS, ...(p as Partial<WadiParams>) }));
