@@ -275,6 +275,25 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
       stem.position.set(px, 5.2, 3.5);
       dam.add(stem);
     }
+    // spillway: a chute down the face with a live sheet of water in it, so the wall is doing a job
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.7, 12.4, 5.6), damMat);
+      wing.position.set(20.5 + sx * 2.7, 6.6, 4.6);
+      wing.rotation.x = -0.17;
+      dam.add(wing);
+    }
+    const sheetMat = new THREE.MeshStandardMaterial({
+      color: "#cfe6e8", transparent: true, opacity: 0.6, roughness: 0.14, metalness: 0.15,
+      emissive: new THREE.Color("#9cc6cb"), emissiveIntensity: 0.22, side: THREE.DoubleSide,
+    });
+    const spill = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 12.6, 8, 16), sheetMat);
+    spill.position.set(20.5, 6.6, 5.0);
+    spill.rotation.x = -0.17;
+    dam.add(spill);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(4.6, 24), new THREE.MeshStandardMaterial({ color: "#dff0f1", transparent: true, opacity: 0.55, roughness: 0.2 }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(20.5, 0.14, 7.2);
+    dam.add(pool);
     // lamps along the crest: scale cues, and they read as a lit line at this hour
     const lampGlass = new THREE.MeshStandardMaterial({ color: "#ffe6bc", emissive: new THREE.Color("#ffb85e"), emissiveIntensity: 1.6, roughness: 0.4 });
     for (let i = -4; i <= 4; i++) {
@@ -321,11 +340,17 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
     const stoneMat = (p.textured ? rockSurface({ tint: "#a98b68", repeat: [2, 2], normal: 1.8 }) : null)
       ?? new THREE.MeshStandardMaterial({ color: "#7d6650", roughness: 1, flatShading: true });
 
+    // keep the camera positions of the story shots clear: a boulder parked in front of a lens fills the frame
+    const keepOut: [number, number, number][] = [
+      [10.3, 20.5, 9], [-2.5, 30.0, 7], [2.2, 34.0, 6], [5.4, 34.6, 6], [-5.4, 26.5, 6],
+    ];
+    const clear = (x: number, z: number) => keepOut.every(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) > kr);
     for (let i = 0; i < Math.round(10 * D); i++) {
       const sxs = hash01(i + 1, seed + 7) > 0.5 ? 1 : -1;
       const r = 0.8 + hash01(i + 5, seed) * 2.4;
       const b = new THREE.Mesh(rock(r, seed + i * 3, 0.75), stoneMat);
       b.position.set(sxs * (6 + hash01(i + 11, seed) * (p.width - 9)), r * 0.45, -30 + hash01(i + 13, seed) * 90);
+      if (!clear(b.position.x, b.position.z)) continue;
       b.rotation.y = hash01(i + 17, seed) * 6.28;
       b.castShadow = true; b.receiveShadow = true;
       scene.add(b);
