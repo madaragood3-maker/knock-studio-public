@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { rng } from "../core/rng";
 import type { Vfx } from "../vfx";
-import { box, cityBlocks, mat, seaSurface, skyPlane, texMat, waveWall, type P } from "./tsunamiKit";
+import { box, cityBlocks, mat, seaSurface, texMat, waveWall, type P } from "./tsunamiKit";
 
 export type HotelWindowParams = P;
 
@@ -78,7 +78,6 @@ export const buildHotelWindow = (scene: THREE.Scene, params: HotelWindowParams, 
   }
   const wave = waveWall({ ...p, waveWidth: 120, waveHeight: 34 });
   scene.add(wave);
-  scene.add(skyPlane(p.skyColor ?? "#bfd4e2", 12, -150, 600, 200));
 
   const t0 = p.waveFrom ?? -160, t1 = p.waveTo ?? -12, f0 = p.waveF0 ?? 0, f1 = p.waveF1 ?? 120;
   const drainDepth = p.drainDepth ?? 5;
