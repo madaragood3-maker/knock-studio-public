@@ -64,12 +64,12 @@ export const skyPlane = (color: string, y: number, z: number, w = 1400, h = 520)
 };
 
 /** a row of city blocks standing in water (or on the shore) */
-export const cityBlocks = (n: number, m: THREE.Material, o: { x0: number; x1: number; z0: number; z1: number; baseY: number; seed: number }) => {
+export const cityBlocks = (n: number, m: THREE.Material, o: { x0: number; x1: number; z0: number; z1: number; baseY: number; seed: number; hMin?: number; hMax?: number }) => {
   let s = o.seed;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const out: THREE.Mesh[] = [];
   for (let i = 0; i < n; i++) {
-    const bw = 6 + r() * 12, bh = 10 + r() * 34, bd = 6 + r() * 12;
+    const bw = 6 + r() * 12, bh = (o.hMin ?? 10) + r() * (o.hMax ?? 34) - (o.hMin ?? 10), bd = 6 + r() * 12;
     out.push(box(bw, bh, bd, m, o.x0 + r() * (o.x1 - o.x0), o.baseY + bh / 2, o.z0 + r() * (o.z1 - o.z0)));
   }
   return out;

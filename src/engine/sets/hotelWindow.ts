@@ -70,7 +70,7 @@ export const buildHotelWindow = (scene: THREE.Scene, params: HotelWindowParams, 
   const sea = seaSurface(320, 240, p.seaColor ?? "#3a6f83", -110, p.seaY ?? floorY + 1.2);
   scene.add(sea.mesh);
   const cityM = texMat(p.cityColor ?? "#8f887c", p.cityDark ?? "#5f584f", 4, seed + 4);
-  for (const b of cityBlocks(26, cityM, { x0: -30, x1: 30, z0: -9, z1: -26, baseY: floorY, seed: seed + 11 })) scene.add(b);
+  for (const b of cityBlocks(26, cityM, { x0: -34, x1: 34, z0: -12, z1: -46, baseY: floorY, seed: seed + 11, hMin: 16, hMax: 26 })) scene.add(b);
   const ships: THREE.Mesh[] = [];
   for (let i = 0; i < 5; i++) {
     const s = box(2.6 + r() * 1.4, 0.5, 0.9 + r() * 0.5, mat({ color: "#3c4148", roughness: 0.7 }), -14 + i * 9, floorY + 1.4, -52 - r() * 14);
