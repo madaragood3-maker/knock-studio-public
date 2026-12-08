@@ -13,11 +13,11 @@ const SH_SKIN: C3 = [0.96, 0.86, 0.84]; // measured shadow/lit ratio on skin hea
 const SH_CLOTH: C3 = [0.64, 0.66, 0.74]; // torsos: lit side -> far side ~0.65
 const SH_FELT: C3 = [0.62, 0.62, 0.7];
 
-export type Build = "adult" | "stout" | "kid";
+export type Build = "adult" | "stout" | "kid" | "toon";
 export type Outfit = {
   jacket: string; pants: string; boots: string; hat?: string | null; belt?: string | null; buttons?: string; rifle?: boolean;
   sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number; cap?: string; hair?: string; dress?: string;
-  cane?: boolean;
+  cane?: boolean; armsFront?: boolean;
   build?: Build;
 };
 type P2 = [number, number];
@@ -59,7 +59,7 @@ export const SKINS = [SKIN, "#f5c9a0", "#ecd0b6", "#c99067"];
 /** the user's reference character: white egg head, black bowler, gold waistcoat with a watch chain, white shirt,
  *  black cravat, thin black stick legs, black shoes and a cane. */
 export const WADIMAN: Outfit = { jacket: "#c99733", pants: INK, boots: INK, hat: "bowler", belt: "#8a651f",
-  buttons: "#f1e3b8", skin: "#fbfbfa", cane: true };
+  buttons: "#f1e3b8", skin: "#fbfbfa", cane: true, armsFront: true, build: "toon" };
 
 export const soldier = (v = 0, extra: Partial<Outfit> = {}): Outfit => {
   const o: Outfit = { ...RIFLEMAN, skin: SKINS[v % 4] };
@@ -419,7 +419,7 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.ell(bx, by, 0.45 * W, 0.05 * HH, "#1d1b22", ow, 0, 360, (a * 180) / Math.PI);
   } else if (o.hat === "bowler") {
     // the reference's hat: a low round crown with a narrow brim
-    const yb = crown + 0.2 * HH, ht = 0.42 * HH, wb = 0.3 * W, wt = 0.27 * W, col = "#141318";
+    const yb = crown + 0.2 * HH, ht = 0.3 * HH, wb = 0.33 * W, wt = 0.3 * W, col = "#141318";
     const body = R([...sag(yb, wb).reverse(), [cx - wt, yb - ht * 0.55], [cx - wt * 0.55, yb - ht], [cx + wt * 0.55, yb - ht], [cx + wt, yb - ht * 0.55]]);
     p.shadedFill(body, col, mul(col, SH_FELT), light, wt, 0.4);
     p.poly(body, null, ow);
@@ -443,6 +443,7 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
   adult: { a: 118, torso: 1.1, legs: 1.4, tw: 0.8 },
   stout: { a: 118, torso: 1.15, legs: 1.32, tw: 0.92 },
   kid: { a: 112, torso: 0.85, legs: 1.0, tw: 0.72 },
+  toon: { a: 134, torso: 0.95, legs: 1.34, tw: 0.66 },
 };
 
 export type FrontOpts = {
@@ -559,6 +560,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const s0: P2 = [tcx - 0.75 * T.a, torsoBot - 0.2 * HH];
     p.band([s0, [s0[0] - Math.sin(rad(25)) * 0.8 * HH, s0[1] + Math.cos(rad(25)) * 0.8 * HH]], "#c9ccd2", 3 * u, 1.2 * u, "round");
   }
+  if (o.armsFront) for (const a of arms) a.front = true;
   for (const a of arms) if (!a.front) drawArm(a);
   // torso / dress: shaded fill -> clothing clipped to it -> thick-thin ink ring
   if (dress) {

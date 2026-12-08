@@ -1,6 +1,6 @@
 // One still of the reference character, drawn with the skill's Pen API as a lit card, standing in OUR wadi set,
-// through the skill's post chain (ink -> lens -> bloom + neutral tone map -> grade).
-// This is the first look check for the new direction: flat ink character, photographic set, ink pass on the world.
+// through the skill's post chain (ink -> lens -> bloom + neutral tone map -> grade), lit by the skill's own golden
+// preset with the sun frozen relative to the shot camera, under the skill's five-stop sky with fog = horizon colour.
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill } from "remotion";
@@ -8,14 +8,18 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { EffectComposer } from "@react-three/postprocessing";
 import { BlendFunction, BloomEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
-import { InkPass, noInkFallback } from "./ink";
+import { InkPass, NOINK, noInkFallback } from "./ink";
 import { LensBlur } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH } from "./grade";
 import { Actor, Pool } from "./cast";
 import { WADIMAN, bodyFront } from "./toon";
+import { LIGHTS, LOOK } from "./lights";
+import { untone } from "./shade";
 import { buildWadi, type WadiParams } from "../../engine/sets/wadi";
 
 const HERE: [number, number, number] = [-2.6, 0, 26.0];
+const CAM: [number, number, number] = [-8.0, 5.6, 48.0];
+const LOOK_AT: [number, number, number] = [-2.6, 4.4, 26.0];
 const BODY_H = 9.0; // the wadi set is built around a ~9-stud figure; the card is 2.16 m tall at scale 1
 const CARD_SCALE = BODY_H / 2.16;
 
@@ -27,10 +31,32 @@ const makeBloom = () => {
   return b;
 };
 
+/** soft radial blob texture for the contact shadow */
+const blobTex = () => {
+  const S = 128, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  const grd = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  grd.addColorStop(0, "rgba(0,0,0,0.55)");
+  grd.addColorStop(0.55, "rgba(0,0,0,0.28)");
+  grd.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, S, S);
+  return new THREE.CanvasTexture(c);
+};
+
 const Inner: React.FC = () => {
   const { scene, camera } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
   const fx = useMemo(() => {
+    // camera first: the sun is placed relative to the shot camera
+    const focus = new THREE.Vector3(...LOOK_AT);
+    cam.fov = 40;
+    cam.position.set(...CAM);
+    cam.lookAt(...LOOK_AT);
+    cam.updateProjectionMatrix();
+    cam.layers.enable(NOINK);
+
     // ---- our wadi set, adopted into a group so the skill's post chain owns the scene ----
     const root = new THREE.Group();
     const tmp = new THREE.Scene();
@@ -38,17 +64,56 @@ const Inner: React.FC = () => {
     for (const c of [...tmp.children]) root.add(c);
     scene.add(root);
 
-    // ---- WADI_GOLD light rig, the numbers our shots already use ----
-    const focus = new THREE.Vector3(...HERE).setY(4);
-    scene.add(new THREE.HemisphereLight("#ffd7a4", "#a8794f", 1.9));
-    const key = new THREE.DirectionalLight("#ffd9a6", 5.4);
-    key.position.copy(focus).addScaledVector(new THREE.Vector3(-0.58, 0.6, 0.56).normalize(), 60);
+    // ---- the skill's golden preset: sun frozen relative to the camera ----
+    const L = LIGHTS.golden, K = LOOK.golden;
+    const fwd = new THREE.Vector3();
+    cam.getWorldDirection(fwd);
+    fwd.y = 0;
+    fwd.normalize();
+    const sunDir = fwd.clone()
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(L.az))
+      .multiplyScalar(Math.cos(THREE.MathUtils.degToRad(L.el)));
+    sunDir.y = Math.sin(THREE.MathUtils.degToRad(L.el));
+    sunDir.normalize();
+
+    scene.add(new THREE.HemisphereLight(L.sky, L.ground, L.hemiI));
+    const key = new THREE.DirectionalLight(L.sunCol, L.sunI);
+    key.position.copy(focus).addScaledVector(sunDir, 220);
     key.target.position.copy(focus);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
-    Object.assign(key.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 220 });
-    key.shadow.bias = -0.0005;
+    const Rr = 30;
+    Object.assign(key.shadow.camera, { left: -Rr, right: Rr, top: Rr, bottom: -Rr, near: 20, far: 480 });
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.bias = L.bias;
+    key.shadow.normalBias = L.normalBias * (Rr / 12);
     scene.add(key, key.target);
+
+    // ---- the skill's sky shader, colours tone-map-inverted as world.ts does, and fog = horizon colour ----
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: { c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() },
+        c3: { value: new THREE.Color() }, c4: { value: new THREE.Color() }, e: { value: new THREE.Vector4() } },
+      vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform vec3 c0, c1, c2, c3, c4; uniform vec4 e; varying vec3 vP;
+        void main(){ float el = asin(clamp(normalize(vP).y, -1.0, 1.0));
+          vec3 c = mix(c0, c1, smoothstep(0.0, e.x, el));
+          c = mix(c, c2, smoothstep(e.x, e.y, el));
+          c = mix(c, c3, smoothstep(e.y, e.z, el));
+          c = mix(c, c4, smoothstep(e.z, e.w, el));
+          gl_FragColor = vec4(c, 1.0); }`,
+      side: THREE.BackSide, depthWrite: false, fog: false,
+    });
+    const su = skyMat.uniforms;
+    K.sky.c.forEach((h, i) => untone(h, su["c" + i].value));
+    const elv = K.sky.e.map((deg) => THREE.MathUtils.degToRad(deg));
+    su.e.value.set(elv[1], elv[2], elv[3], elv[4]);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(1100, 48, 24), skyMat);
+    sky.renderOrder = -1;
+    sky.frustumCulled = false;
+    sky.layers.set(NOINK);
+    scene.add(sky);
+    scene.fog = new THREE.Fog(new THREE.Color(K.sky.c[0]), L.fogNear, L.fogFar);
+    scene.background = null;
 
     // ---- the character: one Pen card, lit by the scene ----
     const pool = new Pool();
@@ -62,15 +127,30 @@ const Inner: React.FC = () => {
     actor.mesh.scale.setScalar(CARD_SCALE);
     actor.mesh.rotation.y = 0;
 
-    cam.fov = 40;
-    cam.position.set(-8.0, 5.6, 48.0);
-    cam.lookAt(HERE[0], 4.4, HERE[2]);
-    cam.updateProjectionMatrix();
+    // ---- contact shadow: a tight blob under the soles plus a tail in the sun direction (golden, el 7) ----
+    const tex = blobTex();
+    const blobMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color: new THREE.Color(...L.blob) });
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blobMat);
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.set(HERE[0], 0.03, HERE[2]);
+    blob.scale.set(2.4, 1.5, 1);
+    blob.renderOrder = 0.5;
+    blob.layers.set(NOINK);
+    scene.add(blob);
+    const tailLen = BODY_H / Math.tan(THREE.MathUtils.degToRad(Math.max(4, L.el))) * 0.55;
+    const tail = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blobMat.clone());
+    tail.rotation.x = -Math.PI / 2;
+    tail.rotation.z = Math.atan2(sunDir.x, sunDir.z);
+    tail.position.set(HERE[0] - sunDir.x * tailLen * 0.45, 0.028, HERE[2] - sunDir.z * tailLen * 0.45);
+    tail.scale.set(1.7, tailLen, 1);
+    tail.renderOrder = 0.4;
+    tail.layers.set(NOINK);
+    scene.add(tail);
 
     const ink = new InkPass(scene, cam);
     const lens = new LensBlur({ maxCoC: 24, nearScale: 1.2 });
     lens.cInf = 10;
-    lens.focus = cam.position.distanceTo(new THREE.Vector3(HERE[0], 4.4, HERE[2]));
+    lens.focus = cam.position.distanceTo(focus);
     noInkFallback(root);
     return { root, ink, lens, bloom: makeBloom(), tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), grade: new GradeEffect(GRADES.golden, GRADE_STRENGTH.golden) };
   }, [scene, cam]);
@@ -96,7 +176,7 @@ const Inner: React.FC = () => {
 };
 
 export const WadiStill: React.FC = () => (
-  <AbsoluteFill style={{ background: "#e9c9a1" }}>
+  <AbsoluteFill style={{ background: "#ffd08a" }}>
     <ThreeCanvas
       width={1080} height={1920} shadows
       gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
