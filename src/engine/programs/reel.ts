@@ -8,6 +8,7 @@ import { evalClip, clips, type Pose } from "../anim/clips";
 import { Avatar } from "../avatar/build";
 import { Stickman } from "../avatar/stickman";
 import { Stickman2 } from "../avatar/stickman2";
+import { ToonMan } from "../avatar/toon";
 import { EXPRESSIONS } from "../avatar/faces";
 import { cameraSpeed, evalCamera } from "../camera/eval";
 import { evalStep } from "../core/ease";
@@ -39,7 +40,9 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     if (!def) throw new Error(`shot ${spec.id}: unknown character "${a.character}". Known: ${Object.keys(CAST).join(", ")}`);
     for (const c of a.clips ?? []) clips.get(c.clip); // fail early on unknown clips
     for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
-    const av = def.rig === "stickman2"
+    const av = def.rig === "toon"
+      ? new ToonMan(def, a.faces?.[0]?.v ?? "neutralTalk")
+      : def.rig === "stickman2"
       ? new Stickman2(def, a.faces?.[0]?.v ?? "neutralTalk")
       : def.rig === "stickman"
         ? new Stickman(def, a.faces?.[0]?.v ?? "neutralTalk")
