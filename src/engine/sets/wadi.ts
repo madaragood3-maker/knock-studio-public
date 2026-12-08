@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { fbmField } from "../tex/textures";
 import { groundRelief, rubbleMaterial } from "../tex/relief";
-import { hash01 } from "../core/rng";
+import { hash01, rng } from "../core/rng";
 import { rockSurface } from "../tex/pbr";
 
 export type WadiParams = {
@@ -253,6 +253,38 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.4, 4.8), steel);
     roof.position.set(24, 17.2, 0);
     dam.add(roof);
+    // water stains down the face: a dam wall reads as a dam when it is marked by the water it holds back
+    const stainMat = new THREE.MeshBasicMaterial({ color: "#4a4038", transparent: true, opacity: 0.22, depthWrite: false });
+    const sr = rng(seed + 91);
+    for (let i = 0; i < 22; i++) {
+      const w = 0.6 + sr() * 2.6, h = 2.5 + sr() * 9;
+      const st = new THREE.Mesh(new THREE.PlaneGeometry(w, h), stainMat);
+      st.position.set(-37 + i * 3.4 + sr() * 1.6, 13.5 - h * 0.5, 3.02);
+      dam.add(st);
+    }
+    // penstocks: fat pipes running down the face with a valve wheel, so the wall has machinery on it
+    for (const [px, pr] of [[-20.5, 0.95], [-17.2, 0.7], [14.6, 0.8]] as [number, number][]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, 11.4, 12), steel);
+      pipe.position.set(px, 7.6, 3.1);
+      dam.add(pipe);
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.11, 6, 14), rail);
+      wheel.position.set(px, 5.2, 3.9);
+      dam.add(wheel);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.2, 6), rail);
+      stem.rotation.x = Math.PI / 2;
+      stem.position.set(px, 5.2, 3.5);
+      dam.add(stem);
+    }
+    // lamps along the crest: scale cues, and they read as a lit line at this hour
+    const lampGlass = new THREE.MeshStandardMaterial({ color: "#ffe6bc", emissive: new THREE.Color("#ffb85e"), emissiveIntensity: 1.6, roughness: 0.4 });
+    for (let i = -4; i <= 4; i++) {
+      const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 3.0, 6), rail);
+      post2.position.set(i * 8.6, 15.2, 2.6);
+      dam.add(post2);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), lampGlass);
+      head.position.set(i * 8.6, 16.8, 2.6);
+      dam.add(head);
+    }
     dam.position.set(0, 0, -62);
     dam.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
     scene.add(dam);
@@ -297,6 +329,37 @@ export const buildWadi = (scene: THREE.Scene, p: WadiParams) => {
       b.rotation.y = hash01(i + 17, seed) * 6.28;
       b.castShadow = true; b.receiveShadow = true;
       scene.add(b);
+    }
+    // dry scrub: low dark clumps that give the sand scale and break up the empty middle ground
+    const bushMat = new THREE.MeshStandardMaterial({ color: "#5c5a35", roughness: 1, flatShading: true });
+    const br = rng(seed + 33);
+    for (let i = 0; i < Math.round(16 * D); i++) {
+      const sx = br() > 0.5 ? 1 : -1, rad = 0.28 + br() * 0.5;
+      const clump = new THREE.Group();
+      const lobes = 2 + Math.floor(br() * 3);
+      for (let j = 0; j < lobes; j++) {
+        const lobe = new THREE.Mesh(new THREE.IcosahedronGeometry(rad * (0.7 + br() * 0.6), 0), bushMat);
+        lobe.position.set((br() - 0.5) * rad * 2.2, rad * (0.5 + br() * 0.4), (br() - 0.5) * rad * 2.2);
+        lobe.scale.y = 0.7;
+        lobe.castShadow = true;
+        clump.add(lobe);
+      }
+      clump.position.set(sx * (4 + br() * (p.width - 8)), 0.05, -26 + br() * 84);
+      scene.add(clump);
+    }
+    // telegraph poles marching along the track: a line that gives the wadi depth
+    const poleMat = new THREE.MeshStandardMaterial({ color: "#a08a6e", roughness: 1 });
+    for (let i = 0; i < 7; i++) {
+      const px = 13.5 + (i % 2 ? 0.4 : -0.3), pz = -18 + i * 9.5;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 8.4, 7), poleMat);
+      pole.position.set(px, 4.2, pz);
+      pole.castShadow = true;
+      scene.add(pole);
+      for (const yy of [7.4, 6.6]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.12), poleMat);
+        arm.position.set(px, yy, pz);
+        scene.add(arm);
+      }
     }
     const drift = new THREE.MeshStandardMaterial({ color: "#b9a488", roughness: 1 });
     for (let i = 0; i < Math.round(5 * D); i++) {

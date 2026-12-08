@@ -67,7 +67,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     if (a.held) {
       const g = new THREE.Group();
       if (a.held.kind === "stone") {
-        const geo = new THREE.IcosahedronGeometry(0.30, 1);
+        const geo = new THREE.IcosahedronGeometry(0.34, 1);
         const pos = geo.getAttribute("position"), v = new THREE.Vector3();
         for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); v.multiplyScalar(0.82 + hash01(i, 7) * 0.36); pos.setXYZ(i, v.x, v.y * 0.8, v.z); }
         geo.computeVertexNormals();

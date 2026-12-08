@@ -575,15 +575,15 @@ vfx.add("flood", (p, seed) => {
   ft.wrapS = THREE.RepeatWrapping;
   ft.repeat.set(6, 1);
   const foamMat = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: p.foamAmount ?? 0.5, depthWrite: false });
-  const foam = new THREE.Mesh(new THREE.PlaneGeometry(size[0], 3.2), foamMat);
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(size[0], p.foamWidth ?? 3.2), foamMat);
   foam.rotation.x = -Math.PI / 2;
 
   const group = new THREE.Group();
   group.add(m, streaks, foam);
 
   // churn: a brighter broken band riding just behind the foam, so the leading edge has weight
-  const churnMat = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.35, depthWrite: false });
-  const churn = new THREE.Mesh(new THREE.PlaneGeometry(size[0], 7.5), churnMat);
+  const churnMat = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: p.churnOpacity ?? 0.35, depthWrite: false });
+  const churn = new THREE.Mesh(new THREE.PlaneGeometry(size[0], p.churnWidth ?? 7.5), churnMat);
   churn.rotation.x = -Math.PI / 2;
   group.add(churn);
 
@@ -633,6 +633,8 @@ vfx.add("flood", (p, seed) => {
     return null;
   };
   const amp = p.waveAmp ?? 1;
+  const faceLen = p.faceLen ?? 3.0;   // how steeply the leading edge climbs out of the ground
+  const lip = p.lip ?? 0.2;           // a crest of water riding just behind the face
   const posAttr = geo.getAttribute("position") as THREE.BufferAttribute;
   const arr = posAttr.array as Float32Array;
   // four travelling waves: two crossing swells and two short chop trains
@@ -661,9 +663,9 @@ vfx.add("flood", (p, seed) => {
         let h = y, k = 1;
         if (zf !== null) {
           const d = zf - (m.position.z - base[i + 1]);   // how far this vertex is behind the leading edge
-          const face = Math.min(1, Math.max(0, d / 3.0));
+          const face = Math.min(1, Math.max(0, d / faceLen));
           h = y * face * face * (3 - 2 * face);
-          h += y * 0.2 * Math.exp(-Math.pow((d - 2.4) / 2.2, 2));   // a lifted lip just behind the face
+          h += y * lip * Math.exp(-Math.pow((d - faceLen * 0.75) / (faceLen * 0.7), 2));   // a lifted lip just behind the face
           k = Math.min(1, h / Math.max(0.001, y));
         }
         arr[i + 2] = wave(base[i], base[i + 1], t) * amp * k + (h - y);
@@ -675,7 +677,7 @@ vfx.add("flood", (p, seed) => {
       foam.position.set(m.position.x, (zf !== null ? 0.12 : y) + 0.08, edge);
       foamMat.opacity = (p.foamAmount ?? 0.5) * (0.75 + 0.25 * Math.sin(t * 1.7));
       churn.position.set(m.position.x, y + 0.06, edge - 4.2);
-      churnMat.opacity = 0.3 * (0.7 + 0.3 * Math.sin(t * 2.3 + 1.1));
+      churnMat.opacity = (p.churnOpacity ?? 0.35) * (0.7 + 0.3 * Math.sin(t * 2.3 + 1.1));
       // droplets: each one loops on its own arc, thrown up off the surface and falling back
       const zRef = zf !== null ? zf : sprayZ, sprayBase = zf !== null ? 0.25 : y;
       for (let i = 0; i < SPRAY; i++) {
