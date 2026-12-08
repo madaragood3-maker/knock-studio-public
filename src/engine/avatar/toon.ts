@@ -24,15 +24,30 @@ const HEAD_R = 1.25;
 const NECK_H = 0.12;
 const UPPER_ARM = 0.6, FORE_ARM = 0.55;
 const ARM_R = 0.055, LEG_R = 0.048;
-const BROW_Y = 0.74;
+const BROW_Y = 0.72;
 const FIG_SCALE = 1.6; // the wadi set is framed around a ~9-stud figure
 
 const WHITE = "#fbfbfa";
 const INK = "#14161c";
 const GOLD = "#c99733";
 
-/** flat toon shading: no specular, no environment, three hard steps of light */
-const toon = (color: string) => new THREE.MeshToonMaterial({ color });
+/** flat toon shading: no specular, no environment, four hard steps of light.
+ *  The steps are deliberately capped well below 1: the wadi key is 5.4 strong, so a full-brightness lit step
+ *  clips a white head to paper and the face disappears. */
+const gradientMap = (() => {
+  let t: THREE.Texture | null = null;
+  return () => {
+    if (t) return t;
+    const steps = new Uint8Array([42, 96, 130, 150]);
+    const tex = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    tex.needsUpdate = true;
+    t = tex;
+    return t;
+  };
+})();
+const toon = (color: string) => new THREE.MeshToonMaterial({ color, gradientMap: gradientMap() });
 
 /** a segment whose pivot is at its top, so a joint rotation swings it like a bone */
 const bone = (len: number, r = ARM_R) => {
@@ -69,10 +84,10 @@ export class ToonMan {
     const gloveMat = toon(WHITE);
     const legMat = toon(INK);
     const shoeMat = toon(def.outfit.legs.shoes ?? INK);
-    const headMat = toon(WHITE);
+    const headMat = toon("#efeeea");
     const hatMat = toon(INK);
     const inkMat = toon(INK);
-    const eyeMat = toon("#ffffff");
+    const eyeMat = toon("#f4f3f0");
     const shadow = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveShadow = true; return m; };
 
     this.root.scale.setScalar(FIG_SCALE);
@@ -102,11 +117,11 @@ export class ToonMan {
     // cravat: a black knot with two short tails
     const knot = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), inkMat));
     knot.scale.set(1, 0.9, 0.8);
-    knot.position.set(0, SHOULDER_Y + 0.06, 0.28);
+    knot.position.set(0, SHOULDER_Y + 0.06, 0.24);
     this.lean.add(knot);
     for (const sx of [-1, 1]) {
       const tail = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.26, 5, 8), inkMat));
-      tail.position.set(sx * 0.06, SHOULDER_Y - 0.12, 0.3);
+      tail.position.set(sx * 0.06, SHOULDER_Y - 0.14, 0.24);
       tail.rotation.z = sx * 0.22;
       this.lean.add(tail);
     }
@@ -143,12 +158,12 @@ export class ToonMan {
       sc.scale.set(1, 1.22, 0.42);
       this.sclera[side] = sc;
       this.eye[side].add(sc);
-      const pu = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), inkMat));
+      const pu = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), inkMat));
       pu.position.z = 0.1;
       this.pupil[side] = pu;
       this.eye[side].add(pu);
       // thick black brow bars
-      const br = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.4, 6, 10), inkMat));
+      const br = shadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.42, 6, 10), inkMat));
       br.rotation.z = Math.PI / 2;
       br.position.set(sx * 0.42, BROW_Y, HEAD_R * 0.83);
       this.brow[side] = br;
@@ -204,8 +219,8 @@ export class ToonMan {
     }
     // the cane, hanging from the right hand
     const cane = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 2.3, 10), inkMat));
-    cane.position.set(0.02, -1.15, 0.1);
-    cane.rotation.x = 0.1;
+    cane.position.set(0.06, -1.15, 0.16);
+    cane.rotation.set(0.16, 0, -0.1);
     this.wrist.R.add(cane);
     const knob = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), toon("#8a651f")));
     knob.position.set(0.02, 0.02, 0.02);
