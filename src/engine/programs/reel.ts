@@ -6,6 +6,7 @@ import { castFile } from "../../schema/cast";
 import { shotsFile, type ShotSpec } from "../../schema/shots";
 import { evalClip, clips, type Pose } from "../anim/clips";
 import { Avatar } from "../avatar/build";
+import { Card2D } from "../avatar/card2d";
 import { Stickman } from "../avatar/stickman";
 import { Stickman2 } from "../avatar/stickman2";
 import { ToonMan } from "../avatar/toon";
@@ -40,7 +41,9 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     if (!def) throw new Error(`shot ${spec.id}: unknown character "${a.character}". Known: ${Object.keys(CAST).join(", ")}`);
     for (const c of a.clips ?? []) clips.get(c.clip); // fail early on unknown clips
     for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
-    const av = def.rig === "toon"
+    const av = def.rig === "card2d"
+      ? new Card2D(def, a.faces?.[0]?.v ?? "neutralTalk")
+      : def.rig === "toon"
       ? new ToonMan(def, a.faces?.[0]?.v ?? "neutralTalk")
       : def.rig === "stickman2"
       ? new Stickman2(def, a.faces?.[0]?.v ?? "neutralTalk")
@@ -141,6 +144,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       av.setExpression(a.faces?.length ? evalStep(a.faces, k) : "neutralTalk", mouth || blink || a.look ? { mouth, blink, look: a.look } : undefined);
     });
     evalCamera(camera, spec.camera, local, seed);
+    for (const { av } of actors) if (av instanceof Card2D) av.faceCamera(camera); // the card turns to the lens
     for (const c of crowds) c.update(local);
     for (const v of fx) {
       if (v.follow >= 0 && actors[v.follow]) {

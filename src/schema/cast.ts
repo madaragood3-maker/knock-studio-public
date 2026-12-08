@@ -15,7 +15,7 @@ const torso = z.discriminatedUnion("kind", [
 export const characterDef = z.object({
   skin: hex,
   /** which body the character is built with: the blocky avatar (default), the first stickman rig, or the articulated stickman2 rig, or the toon rig that matches the reference character */
-  rig: z.enum(["blocky", "stickman", "stickman2", "toon"]).optional(),
+  rig: z.enum(["blocky", "stickman", "stickman2", "toon", "card2d"]).optional(),
   hair: z.object({ style: z.enum(HAIR_STYLES), color: hex }).strict(),
   outfit: z.object({
     torso,
