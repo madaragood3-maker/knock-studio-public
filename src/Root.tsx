@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { CanvasHost } from "./remotion/CanvasHost";
 import { Final, type FinalProps } from "./remotion/Final";
+import { WadiStill } from "./videos/wadi/WadiStill";
 
 const frames = (file: { shots: { frames: number }[] }) => file.shots.reduce((n, s) => n + s.frames, 0);
 // placeholder so the composition has something to show in the studio; real videos always pass --props
@@ -26,6 +27,8 @@ export const Root: React.FC = () => (
         return { durationInFrames: frames(s), width: s.width ?? 720, height: s.height ?? 960 };
       }}
     />
+    {/* One still of the reference character in the wadi through the skill's ink pipeline. */}
+    <Composition id="WadiStill" component={WadiStill} fps={30} width={1080} height={1920} durationInFrames={2} />
     {/* Preview sheets. --props=projects/<name>/sheet.json (from scripts/sheet-props.ts) shows your own cast. */}
     {SHEETS.map(([id, program, n, w, h]) => (
       <Composition key={id} id={id} component={CanvasHost} durationInFrames={n} fps={30} width={w} height={h} defaultProps={{ program }} />

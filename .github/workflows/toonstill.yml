@@ -1,0 +1,30 @@
+name: Toon still
+on:
+  workflow_dispatch:
+    inputs:
+      frame:
+        description: "Frame to render"
+        default: "0"
+jobs:
+  still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Render still
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          npx remotion still src/index.ts WadiStill out/still.png --gl=swangle --frame=${{ inputs.frame }}
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toon-still
+          path: out/still.png
