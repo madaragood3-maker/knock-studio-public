@@ -256,8 +256,8 @@ clips.add("pickUpPro", {
 // the picked stone stays up where the camera can read it, and keeps a little life while he reacts
 clips.add("holdStoneUp", {
   tracks: {
-    "R.shoulderPitch": [{ f: 0, v: 66 }, { f: 8, v: 76, ease: "smooth" }, { f: 30, v: 70, ease: "sine" }, { f: 48, v: 74, ease: "sine" }],
-    "R.elbowPitch": [{ f: 0, v: 22 }, { f: 8, v: 28, ease: "smooth" }, { f: 30, v: 22, ease: "sine" }, { f: 48, v: 26, ease: "sine" }],
+    "R.shoulderPitch": [{ f: 0, v: 58 }, { f: 8, v: 64, ease: "smooth" }, { f: 30, v: 60, ease: "sine" }, { f: 48, v: 63, ease: "sine" }],
+    "R.elbowPitch": [{ f: 0, v: 34 }, { f: 8, v: 40, ease: "smooth" }, { f: 30, v: 34, ease: "sine" }, { f: 48, v: 37, ease: "sine" }],
     "R.grip": [{ f: 0, v: 1 }],
   },
 });
