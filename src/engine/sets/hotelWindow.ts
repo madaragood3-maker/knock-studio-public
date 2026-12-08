@@ -11,7 +11,7 @@ import { box, cityBlocks, mat, seaSurface, skyPlane, texMat, waveWall, type P } 
 export type HotelWindowParams = P;
 
 export const buildHotelWindow = (scene: THREE.Scene, params: HotelWindowParams, seed = 1) => {
-  const p: P = { width: 13, depth: 11, height: 7, winW: 10, winY0: 2.6, winY1: 5.9, floorY: -12, ...params };
+  const p: P = { width: 13, depth: 11, height: 7, winW: 10, winY0: 2.6, winY1: 5.9, floorY: -20, ...params };
   const r = rng(seed);
   const W = p.width as number, D = p.depth as number, H = p.height as number;
   const anchor = new THREE.Object3D();
@@ -67,18 +67,18 @@ export const buildHotelWindow = (scene: THREE.Scene, params: HotelWindowParams, 
 
   // outside: the drop to the street, the sea, the ships, the city roofs below the sill, the sky
   const floorY = p.floorY as number;
-  const sea = seaSurface(260, 200, p.seaColor ?? "#3a6f83", -70, p.seaY ?? floorY + 0.6);
+  const sea = seaSurface(320, 240, p.seaColor ?? "#3a6f83", -110, p.seaY ?? floorY + 1.2);
   scene.add(sea.mesh);
   const cityM = texMat(p.cityColor ?? "#8f887c", p.cityDark ?? "#5f584f", 4, seed + 4);
-  for (const b of cityBlocks(22, cityM, { x0: -34, x1: 34, z0: -16, z1: -34, baseY: floorY, seed: seed + 11 })) scene.add(b);
+  for (const b of cityBlocks(26, cityM, { x0: -30, x1: 30, z0: -9, z1: -26, baseY: floorY, seed: seed + 11 })) scene.add(b);
   const ships: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    const s = box(2.6 + r() * 1.4, 0.5, 0.9 + r() * 0.5, mat({ color: "#3c4148", roughness: 0.7 }), -14 + i * 9, floorY + 0.3, -46 - r() * 14);
+  for (let i = 0; i < 5; i++) {
+    const s = box(2.6 + r() * 1.4, 0.5, 0.9 + r() * 0.5, mat({ color: "#3c4148", roughness: 0.7 }), -14 + i * 9, floorY + 1.4, -52 - r() * 14);
     ships.push(s); scene.add(s);
   }
   const wave = waveWall({ ...p, waveWidth: 120, waveHeight: 34 });
   scene.add(wave);
-  scene.add(skyPlane(p.skyColor ?? "#c3d6e0", 9, -95, 400, 120));
+  scene.add(skyPlane(p.skyColor ?? "#bfd4e2", 12, -150, 600, 200));
 
   const t0 = p.waveFrom ?? -160, t1 = p.waveTo ?? -12, f0 = p.waveF0 ?? 0, f1 = p.waveF1 ?? 120;
   const drainDepth = p.drainDepth ?? 5;
@@ -92,8 +92,8 @@ export const buildHotelWindow = (scene: THREE.Scene, params: HotelWindowParams, 
       wave.position.y = (p.waveHeight ?? 34) / 2 + floorY;
       wave.visible = p.wave !== false;
       const drain = p.drain ? Math.min(1, Math.max(0, (f - (p.drainF0 ?? 0)) / Math.max(1, (p.drainF1 ?? 90) - (p.drainF0 ?? 0)))) : 0;
-      sea.mesh.position.y = (p.seaY ?? floorY + 0.6) - drain * drainDepth;
-      for (let i = 0; i < ships.length; i++) ships[i].position.y = floorY + 0.3 - drain * drainDepth * 0.9;
+      sea.mesh.position.y = (p.seaY ?? floorY + 1.2) - drain * drainDepth;
+      for (let i = 0; i < ships.length; i++) ships[i].position.y = floorY + 1.4 - drain * drainDepth * 0.9;
     },
   }];
   return updaters;
